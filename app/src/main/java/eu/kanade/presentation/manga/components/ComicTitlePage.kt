@@ -1,8 +1,6 @@
 package eu.kanade.presentation.manga.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.Motion
 import eu.kanade.presentation.scene.ComicName
 import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.scene.drawCover
@@ -301,7 +300,7 @@ internal fun TurningCover(
     val turn = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         withTimeoutOrNull(LongestWait) { snapshotFlow { isReady }.first { it } }
-        turn.animateTo(180f, tween(durationMillis = 850, easing = PageEasing))
+        turn.animateTo(180f, Motion.turn())
         isDone = true
     }
     Box(
@@ -326,4 +325,3 @@ internal fun TurningCover(
 }
 
 private val LongestWait = 350.milliseconds
-private val PageEasing = CubicBezierEasing(0.45f, 0.05f, 0.25f, 1f)

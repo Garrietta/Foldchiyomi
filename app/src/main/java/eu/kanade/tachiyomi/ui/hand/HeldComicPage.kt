@@ -26,9 +26,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Label
+import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Delete
 import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.History
 import mihon.icons.materialsymbols.rounded.RemoveDone
 import mihon.icons.materialsymbols.rounded.Share
 import mihon.icons.materialsymbols.rounded.Sync
@@ -76,6 +78,7 @@ fun HeldComicPage(
     val manga = held.manga
     val onDark = ledge == Ledge.Bookcase
     val canTrack by viewModel.canTrack.collectAsStateWithLifecycle()
+    val onPile by viewModel.onPile.collectAsStateWithLifecycle()
 
     HandPage(
         ledge = ledge,
@@ -107,6 +110,15 @@ fun HeldComicPage(
                 onDark = onDark,
             )
             val items = buildList {
+                val behindAt = held.behindAt
+                if (behindAt != null) {
+                    add(
+                        HandMenuItem(
+                            stringResource(MR.strings.action_go_on_from, behindAt.issueLabel()),
+                            MaterialSymbols.Rounded.History,
+                        ) { context.startActivity(ReaderActivity.newIntent(context, manga.id, behindAt.id)) },
+                    )
+                }
                 if (manga.favorite && !held.isLocal && held.unread > 0) {
                     if (held.unread > DOWNLOAD_STEP) {
                         add(
@@ -137,6 +149,14 @@ fun HeldComicPage(
                             stringResource(MR.strings.action_mark_all_unread),
                             MaterialSymbols.Rounded.RemoveDone,
                         ) { viewModel.markAll(manga, read = false) },
+                    )
+                }
+                if (manga.id in onPile) {
+                    add(
+                        HandMenuItem(
+                            stringResource(MR.strings.pile_take_off),
+                            MaterialSymbols.Rounded.Close,
+                        ) { viewModel.takeOffPile(manga) },
                     )
                 }
                 if (manga.favorite && canTrack) {
@@ -210,6 +230,7 @@ private fun HeldComic.status(): String? {
     return when {
         total == 0 && isFetching -> stringResource(MR.strings.held_fetching)
         total == 0 -> name.years
+        behindAt != null -> stringResource(MR.strings.held_behind, behindAt.issueLabel())
         !onShelf || (!hasProgress && total > 1) -> listOfNotNull(issues, name.years).joinToString()
         isAllRead && isRunning && total > 1 -> stringResource(MR.strings.held_caught_up, total)
         isAllRead -> pluralStringResource(MR.plurals.held_all_read, total, total)
@@ -226,7 +247,7 @@ private fun HeldComic.status(): String? {
 private fun HeldComic.readLabel(): String {
     val label = next?.issueLabel().orEmpty()
     return when {
-        isAllRead -> stringResource(MR.strings.action_read_again)
+        next?.read == true -> stringResource(MR.strings.action_read_again)
         // A one-shot is often just called by its own name
         total == 1 || label.length > LONGEST_ISSUE_LABEL -> stringResource(MR.strings.action_read_comic)
         else -> stringResource(MR.strings.action_read_issue, label)

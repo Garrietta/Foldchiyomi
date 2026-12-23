@@ -2,8 +2,6 @@ package eu.kanade.presentation.scene
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.design.Motion
+import eu.kanade.presentation.home.HomeDockSpace
 import eu.kanade.presentation.theme.AppFontFamily
 import eu.kanade.tachiyomi.R
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -93,7 +93,7 @@ fun HandPage(
         val belowLedge = when {
             isWide -> navigationBar + 28.dp
             fillsScreen -> InfoHeight + 50.dp + navigationBar + 16.dp
-            else -> InfoHeight + 34.dp + navigationBar + NavPillSpace
+            else -> InfoHeight + 34.dp + navigationBar + HomeDockSpace
         }
         val naturalScale = (maxWidth / SceneWidth).coerceAtLeast(1f) * zoom
         val ledgeTop = min(LedgeInScene * naturalScale, maxHeight - belowLedge)
@@ -203,7 +203,7 @@ fun HandPage(
 @Composable
 fun Modifier.takenFromShelf(key: Any?, isLoose: Boolean = true): Modifier {
     val progress = remember(key) { Animatable(0f) }
-    LaunchedEffect(progress) { progress.animateTo(1f, tween(durationMillis = 420, easing = SettleEasing)) }
+    LaunchedEffect(progress) { progress.animateTo(1f, Motion.setDown()) }
     return graphicsLayer {
         val remaining = 1f - progress.value
         alpha = (progress.value * 2.5f).coerceAtMost(1f)
@@ -300,8 +300,6 @@ fun HandMenuButton(
 private fun quietButtonColor(onDark: Boolean): Color {
     return if (onDark) Color.White.copy(alpha = 0.16f) else SceneColors.Ink.copy(alpha = 0.09f)
 }
-
-private val SettleEasing = CubicBezierEasing(0.2f, 0.85f, 0.25f, 1f)
 
 private val SceneHeight = 751.dp
 private val LedgeInScene = 456.dp

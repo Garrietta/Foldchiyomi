@@ -57,10 +57,10 @@ import eu.kanade.presentation.browse.components.DoorSign
 import eu.kanade.presentation.browse.components.StoreFront
 import eu.kanade.presentation.browse.components.StoreFrontWidth
 import eu.kanade.presentation.browse.components.StoreLook
+import eu.kanade.presentation.home.HomeDockSpace
 import eu.kanade.presentation.scene.HandButton
 import eu.kanade.presentation.scene.HandMenuButton
 import eu.kanade.presentation.scene.HandMenuItem
-import eu.kanade.presentation.scene.NavPillSpace
 import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.scene.navigationBarHeight
 import eu.kanade.presentation.scene.orSceneWidth
@@ -289,7 +289,7 @@ fun StorePage(
         val statusBar = statusBarHeight()
         val navigationBar = navigationBarHeight()
         val scale = maxOf(maxWidth / StoreFrontWidth, 1f)
-        val pavementTop = min(492.dp * scale, maxHeight - navigationBar - NavPillSpace - 130.dp)
+        val pavementTop = min(492.dp * scale, maxHeight - navigationBar - HomeDockSpace - 130.dp)
         // When the page is short, it's the wall above the sign that can go
         val shift: Dp = pavementTop - 492.dp * scale
 

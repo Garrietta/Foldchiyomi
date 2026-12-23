@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -43,8 +42,8 @@ import eu.kanade.presentation.browse.WireWall
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.components.spineShadow
 import eu.kanade.presentation.components.spreadPage
+import eu.kanade.presentation.home.HomeDockSpace
 import eu.kanade.presentation.scene.Ledge
-import eu.kanade.presentation.scene.NavPillSpace
 import eu.kanade.presentation.scene.PaperTheme
 import eu.kanade.presentation.scene.SystemBarIconsEffect
 import eu.kanade.presentation.util.isTabletUi
@@ -56,7 +55,7 @@ import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.hand.HeldComic
 import eu.kanade.tachiyomi.ui.hand.HeldComicPage
 import eu.kanade.tachiyomi.ui.hand.HeldComicViewModel
-import eu.kanade.tachiyomi.ui.home.HomeNavPill
+import eu.kanade.tachiyomi.ui.home.AppDock
 import eu.kanade.tachiyomi.ui.home.HomePlace
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -255,28 +254,19 @@ internal fun StoreWall(
                 handPage(lastHeld, true, Modifier.pointerInput(Unit) {})
             }
 
-            Box(
+            AppDock(
+                current = HomePlace.Stores,
+                onSelect = { place ->
+                    navigator.popUntilRoot()
+                    // This screen is gone by the time the tab can be opened
+                    (context as? MainActivity)?.lifecycleScope?.launch { HomeScreen.openTab(place.toTab()) }
+                },
+                isDark = false,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .then(if (tabletUi) Modifier.spreadPage() else Modifier.fillMaxWidth())
-                    .windowInsetsPadding(
-                        WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                    )
-                    .padding(bottom = 4.dp),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                AnimatedVisibility(visible = !isHeldUp, enter = fadeIn(), exit = fadeOut()) {
-                    HomeNavPill(
-                        current = HomePlace.Stores,
-                        onSelect = { place ->
-                            navigator.popUntilRoot()
-                            // This screen is gone by the time the tab can be opened
-                            (context as? MainActivity)?.lifecycleScope?.launch { HomeScreen.openTab(place.toTab()) }
-                        },
-                        isDark = false,
-                    )
-                }
-            }
+                    .then(if (tabletUi) Modifier.spreadPage() else Modifier),
+                isVisible = !isHeldUp,
+            )
 
             SnackbarHost(
                 hostState = snackbarHostState,
@@ -290,7 +280,7 @@ internal fun StoreWall(
                     Modifier
                         .align(Alignment.BottomCenter)
                         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
-                        .padding(bottom = NavPillSpace)
+                        .padding(bottom = HomeDockSpace)
                 },
             )
         }

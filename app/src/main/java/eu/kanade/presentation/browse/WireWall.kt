@@ -1,15 +1,9 @@
 package eu.kanade.presentation.browse
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -46,44 +38,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.scene.HandButton
 import eu.kanade.presentation.scene.SceneColors
-import eu.kanade.presentation.scene.SceneWidth
-import eu.kanade.presentation.scene.drawSceneTiles
-import eu.kanade.presentation.scene.drawSheen
-import eu.kanade.presentation.scene.orSceneWidth
-import eu.kanade.presentation.scene.rememberSceneImage
-import eu.kanade.presentation.scene.sceneCount
 import eu.kanade.presentation.scene.statusBarHeight
 import eu.kanade.presentation.theme.AppFontFamily
 import eu.kanade.presentation.util.formattedMessage
-import eu.kanade.tachiyomi.R
 import kotlinx.coroutines.flow.StateFlow
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -97,7 +69,6 @@ import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
-import kotlin.math.ceil
 
 /** Which of a store's comics are on its wall. */
 @Immutable
@@ -130,11 +101,6 @@ fun WireWall(
     modifier: Modifier = Modifier,
     searchBar: @Composable () -> Unit,
 ) {
-    val rack = rememberSceneImage(R.drawable.scene_wire_row)
-    val lip = rememberSceneImage(R.drawable.scene_wire_lip)
-    val wallTop = rememberSceneImage(R.drawable.scene_wire_top)
-    val floor = rememberSceneImage(R.drawable.scene_wire_floor)
-
     val listState = rememberLazyListState()
     // Back to the top for a different set of comics, but not on the way back from looking at one of them
     var lastDisplay by rememberSaveable { mutableStateOf(display.toString()) }
@@ -151,36 +117,20 @@ fun WireWall(
             .background(SceneColors.Wall),
     ) {
         val statusBar = statusBarHeight()
-        val headerHeight = statusBar + 60.dp
-        val width = maxWidth.orSceneWidth()
-        val columns = sceneCount(width.value, unit = PlaceWidth.value, atLeast = 3)
-        val scale = width / (PlaceWidth * columns)
-        val rackHeight = RackHeight * scale
-        val racksInView = ceil((maxHeight - headerHeight - FloorHeight * scale) / rackHeight).toInt().coerceAtLeast(1)
+        val headerHeight = statusBar + WallHeaderHeight
+        val rackStyle = rememberRackStyle(maxWidth)
+        val racksInView = rackStyle.racksIn(maxHeight - headerHeight)
 
         val isLoading = comics.loadState.refresh is LoadState.Loading && comics.itemCount == 0
         val arrivals = newArrivals?.itemCount ?: 0
-        val arrivalRacks = ceil(arrivals / columns.toFloat()).toInt().coerceAtMost(ARRIVAL_RACKS)
-        val comicRacks = ceil(comics.itemCount / columns.toFloat()).toInt()
-
-        val rackStyle = RackStyle(rack = rack, lip = lip, scale = scale, columns = columns)
+        val arrivalRacks = rackStyle.racksFor(arrivals).coerceAtMost(ARRIVAL_RACKS)
+        val comicRacks = rackStyle.racksFor(comics.itemCount)
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
         ) {
-            item(key = "top", contentType = "top") {
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(headerHeight)
-                        .drawBehind {
-                            val tileWidth = (SceneWidth * scale).toPx()
-                            val tileHeight = tileWidth * wallTop.height / wallTop.width
-                            drawSceneTiles(wallTop, tileWidth, top = size.height - tileHeight)
-                        },
-                )
-            }
+            wallTop(height = headerHeight, style = rackStyle)
 
             if (arrivalRacks > 0 && newArrivals != null) {
                 racks(
@@ -226,7 +176,7 @@ fun WireWall(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(rackHeight)
+                            .height(rackStyle.rackHeight)
                             .rack(rackStyle),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -247,21 +197,14 @@ fun WireWall(
                 }
             }
 
-            item(key = "floor", contentType = "floor") {
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(FloorHeight * scale)
-                        .drawBehind { drawSceneTiles(floor, (SceneWidth * scale).toPx(), height = size.height) },
-                )
-            }
+            wallFloor(style = rackStyle)
         }
 
         if (comics.itemCount == 0) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = headerHeight + rackHeight * (arrivalRacks + 0.7f))
+                    .offset(y = headerHeight + rackStyle.rackHeight * (arrivalRacks + 0.7f))
                     .padding(horizontal = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -278,70 +221,8 @@ fun WireWall(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(headerHeight + 8.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to SceneColors.Wall,
-                        0.80f to SceneColors.Wall,
-                        1f to SceneColors.Wall.copy(alpha = 0f),
-                    ),
-                )
-                .padding(start = 12.dp, top = statusBar + 2.dp, end = 12.dp),
-        ) {
+        WallHeader(height = headerHeight) {
             searchBar()
-        }
-    }
-}
-
-@Immutable
-private class RackStyle(
-    val rack: ImageBitmap,
-    val lip: ImageBitmap,
-    val scale: Float,
-    val columns: Int,
-)
-
-/** The rack behind whatever is on it, and the wire along its front that keeps the comics in. */
-private fun Modifier.rack(style: RackStyle): Modifier = drawWithContent {
-    val tileWidth = (SceneWidth * style.scale).toPx()
-    drawSceneTiles(style.rack, tileWidth, height = tileWidth * style.rack.height / style.rack.width)
-    drawContent()
-    val lipHeight = tileWidth * style.lip.height / style.lip.width
-    drawSceneTiles(style.lip, tileWidth, top = (RackHeight * style.scale).toPx() - lipHeight)
-}
-
-private fun LazyListScope.racks(
-    key: String,
-    count: Int,
-    style: RackStyle,
-    label: (@Composable () -> String)?,
-    comic: @Composable RowScope.(index: Int) -> Unit,
-) {
-    items(count = count, key = { "$key-$it" }, contentType = { "rack" }) { rack ->
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(RackHeight * style.scale),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .rack(style)
-                    .padding(horizontal = RackMargin * style.scale)
-                    .padding(top = ComicTop * style.scale),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                repeat(style.columns) { column -> comic(rack * style.columns + column) }
-            }
-            if (rack == 0 && label != null) {
-                ShelfCard(
-                    text = label(),
-                    modifier = Modifier.offset(14.dp * style.scale, 120.dp * style.scale),
-                )
-            }
         }
     }
 }
@@ -354,81 +235,24 @@ private fun Comic(
     onClick: (Manga) -> Unit,
     onLongClick: (Manga) -> Unit,
 ) {
-    val size = Modifier.size(ComicWidth * style.scale, ComicWidth * 1.5f * style.scale)
     if (manga == null) {
-        Spacer(modifier = size)
+        Spacer(modifier = Modifier.width(style.comicWidth))
         return
     }
     val comic by manga.collectAsState()
-    val isHeld = comic.id == heldId
-    val presence by animateFloatAsState(if (isHeld) 0f else 1f, label = "comic")
-    val inLibrary = stringResource(MR.strings.in_library)
-    Box(
-        modifier = size
-            .graphicsLayer {
-                alpha = presence
-                translationY = -(1f - presence) * 20.dp.toPx()
-            }
-            .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                enabled = !isHeld,
-                role = Role.Button,
-                onClick = { onClick(comic) },
-                onLongClick = { onLongClick(comic) },
-            )
-            .semantics {
-                contentDescription = comic.title
-                if (comic.favorite) stateDescription = inLibrary
-            },
+    RackComic(
+        cover = remember(comic.id, comic.thumbnailUrl, comic.favorite, comic.coverLastModified) {
+            comic.asMangaCover()
+        },
+        name = comic.title,
+        isHeld = comic.id == heldId,
+        style = style,
+        onClick = { onClick(comic) },
+        onLongClick = { onLongClick(comic) },
+        state = stringResource(MR.strings.in_library).takeIf { comic.favorite },
     ) {
-        MangaCover.Book(
-            data = remember(comic.id, comic.thumbnailUrl, comic.favorite, comic.coverLastModified) {
-                comic.asMangaCover()
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .shadow(5.dp, WallComicShape)
-                .drawWithContent {
-                    drawContent()
-                    drawSheen(this.size)
-                },
-            shape = WallComicShape,
-        )
-        if (comic.favorite) {
-            Icon(
-                imageVector = MaterialSymbols.Rounded.Check,
-                contentDescription = null,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 4.dp, y = (-19).dp * style.scale)
-                    .size(24.dp)
-                    .shadow(2.dp, CircleShape)
-                    .background(SceneColors.Blue, CircleShape)
-                    .padding(4.dp),
-                tint = Color.White,
-            )
-        }
+        if (comic.favorite) RackBadge(icon = MaterialSymbols.Rounded.Check, style = style)
     }
-}
-
-/** The white card a shop clips to the front of a rack. */
-@Composable
-private fun ShelfCard(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        modifier = modifier
-            .shadow(2.dp, RoundedCornerShape(2.dp))
-            .background(Color.White)
-            .padding(horizontal = 9.dp, vertical = 2.5.dp),
-        color = SceneColors.Ink,
-        fontFamily = AppFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 16.sp,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 @Composable
@@ -486,35 +310,6 @@ private fun ErrorCard(error: LoadState.Error, onRetry: () -> Unit, onOpenWebPage
                 onDark = false,
             )
         }
-    }
-}
-
-@Composable
-private fun CardMessage(text: String) {
-    Text(
-        text = text,
-        color = SceneColors.Ink,
-        fontWeight = FontWeight.Medium,
-        fontSize = 16.sp,
-        lineHeight = 23.sp,
-        textAlign = TextAlign.Center,
-        maxLines = 6,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-private fun WallCard(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .widthIn(max = 355.dp)
-            .shadow(6.dp, RoundedCornerShape(4.dp))
-            .background(Color.White)
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        content()
     }
 }
 
@@ -636,15 +431,5 @@ private fun BarButton(
         Icon(imageVector = icon, contentDescription = description, tint = tint)
     }
 }
-
-private val WallComicShape = RoundedCornerShape(2.dp)
-
-// Measured on the rendered wall
-private val PlaceWidth: Dp = SceneWidth / 5
-private val ComicWidth = 82.dp
-private val RackHeight = 140.dp
-private val RackMargin = 13.dp
-private val ComicTop = 11.dp
-private val FloorHeight = 184.dp
 
 private const val ARRIVAL_RACKS = 2

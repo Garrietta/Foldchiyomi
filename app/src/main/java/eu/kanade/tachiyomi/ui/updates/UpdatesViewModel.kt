@@ -13,11 +13,8 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.core.preference.asState
-import eu.kanade.core.util.addOrRemove
-import eu.kanade.core.util.insertSeparators
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
-import eu.kanade.presentation.updates.UpdatesUiModel
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -87,8 +84,6 @@ class UpdatesViewModel(
 
     val lastUpdated by libraryPreferences.lastUpdatedTimestamp.asState(viewModelScope)
 
-    // First and last selected index in list
-    private val selectedPositions: Array<Int> = arrayOf(-1, -1)
     private val selectedChapterIds = MutableStateFlow(emptySet<Long>())
 
     private val dialog = MutableStateFlow<Dialog?>(null)
@@ -192,6 +187,8 @@ class UpdatesViewModel(
             dialog = dialog,
         )
     }
+        // It's all put together again for every bit of a download, which is too much to do between two frames
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), State())
 
     private fun List<UpdatesItem>.applyFilters(
@@ -351,69 +348,15 @@ class UpdatesViewModel(
         setDialog(Dialog.DeleteConfirmation(updatesItem))
     }
 
-    fun toggleSelection(
-        item: UpdatesItem,
-        selected: Boolean,
-        fromLongPress: Boolean = false,
-    ) {
-        val items = state.value.items
-        val selectedIndex = items.indexOfFirst { it.update.chapterId == item.update.chapterId }
-        if (selectedIndex < 0) return
-
-        // Read selection from its own flow, not the derived items, which lag behind it.
-        val currentSelection = selectedChapterIds.value
-        if ((item.update.chapterId in currentSelection) == selected) return
-
-        // Off the visible items, not the id set, which can retain ids filtered out of the list
-        val firstSelection = items.none { it.selected }
-        val newSelection = currentSelection.toHashSet()
-        newSelection.addOrRemove(item.update.chapterId, selected)
-
-        if (selected && fromLongPress) {
-            if (firstSelection) {
-                selectedPositions[0] = selectedIndex
-                selectedPositions[1] = selectedIndex
-            } else {
-                // Try to select the items in-between when possible
-                val range: IntRange
-                if (selectedIndex < selectedPositions[0]) {
-                    range = selectedIndex + 1..<selectedPositions[0]
-                    selectedPositions[0] = selectedIndex
-                } else if (selectedIndex > selectedPositions[1]) {
-                    range = (selectedPositions[1] + 1)..<selectedIndex
-                    selectedPositions[1] = selectedIndex
-                } else {
-                    // Just select itself
-                    range = IntRange.EMPTY
-                }
-
-                range.forEach { newSelection.add(items[it].update.chapterId) }
-            }
-        } else if (!fromLongPress) {
-            if (!selected) {
-                if (selectedIndex == selectedPositions[0]) {
-                    selectedPositions[0] = items.indexOfFirst { it.update.chapterId in newSelection }
-                } else if (selectedIndex == selectedPositions[1]) {
-                    selectedPositions[1] = items.indexOfLast { it.update.chapterId in newSelection }
-                }
-            } else {
-                if (selectedIndex < selectedPositions[0]) {
-                    selectedPositions[0] = selectedIndex
-                } else if (selectedIndex > selectedPositions[1]) {
-                    selectedPositions[1] = selectedIndex
-                }
-            }
-        }
-
-        selectedChapterIds.update { newSelection }
+    /** Selects all of [items], or none of them, without anything in between. */
+    fun setSelection(items: List<UpdatesItem>, selected: Boolean) {
+        val ids = items.map { it.update.chapterId }.toSet()
+        selectedChapterIds.update { if (selected) it + ids else it - ids }
     }
 
     fun toggleAllSelection(selected: Boolean) {
         val ids = if (selected) state.value.items.map { it.update.chapterId }.toSet() else emptySet()
         selectedChapterIds.update { ids }
-
-        selectedPositions[0] = -1
-        selectedPositions[1] = -1
     }
 
     fun invertSelection() {
@@ -423,9 +366,6 @@ class UpdatesViewModel(
             .filterNot { it in current }
             .toSet()
         selectedChapterIds.update { ids }
-
-        selectedPositions[0] = -1
-        selectedPositions[1] = -1
     }
 
     fun setDialog(dialog: Dialog?) {
@@ -486,19 +426,7 @@ class UpdatesViewModel(
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
-        fun getUiModel(): List<UpdatesUiModel> {
-            return items
-                .map { UpdatesUiModel.Item(it) }
-                .insertSeparators { before, after ->
-                    val beforeDate = before?.item?.update?.dateFetch?.toLocalDate()
-                    val afterDate = after?.item?.update?.dateFetch?.toLocalDate()
-                    when {
-                        beforeDate != afterDate && afterDate != null -> UpdatesUiModel.Header(afterDate)
-                        // Return null to avoid adding a separator between two items.
-                        else -> null
-                    }
-                }
-        }
+        val days = items.byDay { it.update.dateFetch.toLocalDate() }
     }
 
     sealed interface Dialog {

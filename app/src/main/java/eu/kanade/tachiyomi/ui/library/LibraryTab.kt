@@ -144,8 +144,7 @@ data object LibraryTab : Tab {
         val heldViewModel = metroViewModel<HeldComicViewModel>()
         val held by heldViewModel.held.collectAsStateWithLifecycle()
         val pickedId by heldViewModel.pickedId.collectAsStateWithLifecycle()
-        val continueReadingViewModel = metroViewModel<ContinueReadingViewModel>()
-        val continueReading by continueReadingViewModel.state.collectAsStateWithLifecycle()
+        val onPile by heldViewModel.onPile.collectAsStateWithLifecycle()
         var tracking by remember { mutableStateOf<Manga?>(null) }
 
         val showBookshelf by remember { context.appGraph.libraryPreferences.showBookshelf }.collectAsState()
@@ -153,10 +152,10 @@ data object LibraryTab : Tab {
 
         // The first page is never left empty while there's something to put there
         val favorites = state.libraryData.favoritesById
-        LaunchedEffect(continueReading, favorites, state.searchQuery, state.hasActiveFilters) {
+        LaunchedEffect(onPile, favorites, state.searchQuery, state.hasActiveFilters) {
             if (state.isLoading || !state.searchQuery.isNullOrEmpty() || state.hasActiveFilters) return@LaunchedEffect
             heldViewModel.suggest(
-                continueReading?.mangaId?.takeIf { it in favorites }
+                onPile.firstOrNull { it in favorites }
                     ?: favorites.values.maxByOrNull { it.libraryManga.manga.favoriteAt ?: 0L }?.id,
             )
             // Taken out of the library while in hand

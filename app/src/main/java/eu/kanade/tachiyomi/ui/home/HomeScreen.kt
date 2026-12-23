@@ -2,23 +2,11 @@ package eu.kanade.tachiyomi.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,7 +25,7 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.presentation.components.spreadPage
-import eu.kanade.presentation.scene.NavPillSpace
+import eu.kanade.presentation.home.HomeDockSpace
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
@@ -79,9 +67,9 @@ object HomeScreen : Screen() {
         ) { tabNavigator ->
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
-                var showPill by remember { mutableStateOf(true) }
+                var showDock by remember { mutableStateOf(true) }
                 LaunchedEffect(Unit) {
-                    showBottomNavEvent.receiveAsFlow().collectLatest { showPill = it }
+                    showBottomNavEvent.receiveAsFlow().collectLatest { showDock = it }
                 }
 
                 Box(
@@ -89,7 +77,7 @@ object HomeScreen : Screen() {
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    CompositionLocalProvider(LocalFloatingBarSpace provides if (showPill) NavPillSpace else 0.dp) {
+                    CompositionLocalProvider(LocalFloatingBarSpace provides if (showDock) HomeDockSpace else 0.dp) {
                         AnimatedContent(
                             targetState = tabNavigator.current,
                             transitionSpec = {
@@ -107,25 +95,14 @@ object HomeScreen : Screen() {
                     }
 
                     // On the open phone it stays on the first page, clear of the fold
-                    Box(
+                    Dock(
+                        tabNavigator = tabNavigator,
+                        navigator = navigator,
+                        isVisible = showDock,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .then(if (isTabletUi()) Modifier.spreadPage() else Modifier.fillMaxWidth())
-                            .windowInsetsPadding(
-                                WindowInsets.systemBars
-                                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                            )
-                            .padding(bottom = 4.dp),
-                        contentAlignment = Alignment.BottomCenter,
-                    ) {
-                        AnimatedVisibility(
-                            visible = showPill,
-                            enter = fadeIn() + slideInVertically { it / 2 },
-                            exit = fadeOut() + slideOutVertically { it / 2 },
-                        ) {
-                            Pill(tabNavigator, navigator)
-                        }
-                    }
+                            .then(if (isTabletUi()) Modifier.spreadPage() else Modifier),
+                    )
                 }
             }
 
@@ -168,12 +145,17 @@ object HomeScreen : Screen() {
     }
 
     @Composable
-    private fun Pill(tabNavigator: TabNavigator, navigator: Navigator) {
+    private fun Dock(
+        tabNavigator: TabNavigator,
+        navigator: Navigator,
+        isVisible: Boolean,
+        modifier: Modifier = Modifier,
+    ) {
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
         val showBookshelf by remember { context.appGraph.libraryPreferences.showBookshelf }.collectAsState()
         val current = tabNavigator.current
-        HomeNavPill(
+        AppDock(
             current = when (current) {
                 LibraryTab -> HomePlace.Library
                 BrowseTab -> HomePlace.Stores
@@ -191,9 +173,11 @@ object HomeScreen : Screen() {
             },
             isDark = when (current) {
                 LibraryTab -> showBookshelf || isSystemInDarkTheme()
-                BrowseTab -> false
+                BrowseTab, UpdatesTab -> false
                 else -> isSystemInDarkTheme()
             },
+            modifier = modifier,
+            isVisible = isVisible,
         )
     }
 

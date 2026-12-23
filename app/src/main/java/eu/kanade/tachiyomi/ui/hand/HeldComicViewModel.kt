@@ -15,7 +15,7 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
-import eu.kanade.tachiyomi.util.chapter.getNextUnread
+import eu.kanade.tachiyomi.ui.pile.ReadingPile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -39,7 +39,7 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.getChapterSort
-import tachiyomi.domain.history.interactor.GetHistory
+import tachiyomi.domain.history.interactor.GetIssueToRead
 import tachiyomi.domain.history.interactor.GetNextChapters
 import tachiyomi.domain.manga.interactor.GetMangaWithChapters
 import tachiyomi.domain.manga.model.Manga
@@ -53,8 +53,9 @@ import kotlin.time.Duration.Companion.seconds
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class HeldComicViewModel(
     private val getMangaWithChapters: GetMangaWithChapters,
-    private val getHistory: GetHistory,
+    private val getIssueToRead: GetIssueToRead,
     private val getNextChapters: GetNextChapters,
+    private val readingPile: ReadingPile,
     private val setReadStatus: SetReadStatus,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val sourceManager: SourceManager,
@@ -66,12 +67,17 @@ class HeldComicViewModel(
     val pickedId: StateFlow<Long?>
         field = MutableStateFlow<Long?>(null)
 
-    private val suggestedId = MutableStateFlow<Long?>(null)
+    /** The issue of it that was asked for. Null for the comic as a whole. */
+    private val pickedIssueId = MutableStateFlow<Long?>(null)
+
+    private val suggestion = MutableStateFlow(Suggestion(null, null))
     private val fetchingId = MutableStateFlow<Long?>(null)
 
-    val held: StateFlow<HeldComic?> = combine(pickedId, suggestedId) { picked, suggested -> picked ?: suggested }
+    val held: StateFlow<HeldComic?> = combine(pickedId, pickedIssueId, suggestion) { picked, issue, suggestion ->
+        if (picked != null) Suggestion(picked, issue) else suggestion
+    }
         .distinctUntilChanged()
-        .flatMapLatest { id -> if (id == null) flowOf(null) else subscribe(id) }
+        .flatMapLatest { (id, issueId) -> if (id == null) flowOf(null) else subscribe(id, issueId) }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), null)
 
@@ -79,11 +85,16 @@ class HeldComicViewModel(
         .map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
-    private fun subscribe(id: Long): Flow<HeldComic?> {
+    /** Which comics are being read, and so can be taken off that pile. */
+    val onPile: StateFlow<Set<Long>> = readingPile.comics
+        .map { comics -> comics.mapTo(mutableSetOf()) { it.mangaId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptySet())
+
+    private fun subscribe(id: Long, issueId: Long?): Flow<HeldComic?> {
         return flow<HeldComic?> {
             getMangaWithChapters.subscribe(id, applyScanlatorFilter = true)
                 .combine(fetchingId) { (manga, chapters), fetchingId ->
-                    describe(manga, chapters, isFetching = fetchingId == id)
+                    describe(manga, chapters, issueId, isFetching = fetchingId == id)
                 }
                 .collect { emit(it) }
         }
@@ -94,9 +105,15 @@ class HeldComicViewModel(
             }
     }
 
-    private suspend fun describe(manga: Manga, chapters: List<Chapter>, isFetching: Boolean): HeldComic {
+    private suspend fun describe(
+        manga: Manga,
+        chapters: List<Chapter>,
+        issueId: Long?,
+        isFetching: Boolean,
+    ): HeldComic {
         val inOrder = chapters.sortedWith(getChapterSort(manga, sortDescending = false))
-        val next = nextAfterLastRead(manga.id) ?: chapters.getNextUnread(manga, downloadManager)
+        val next = getIssueToRead.await(manga.id)
+        val picked = inOrder.find { it.id == issueId }
         val name = ComicName.of(manga.title)
         return HeldComic(
             manga = manga,
@@ -104,7 +121,8 @@ class HeldComicViewModel(
             total = chapters.size,
             unread = chapters.count { !it.read },
             hasProgress = chapters.any { it.read || it.lastPageRead > 0 },
-            next = next ?: inOrder.firstOrNull(),
+            next = picked ?: next ?: inOrder.firstOrNull(),
+            behindAt = next.takeIf { picked != null && it != null && it.id != picked.id },
             isAllRead = chapters.isNotEmpty() && chapters.all { it.read },
             isRunning = name.isRunning || manga.status.toInt() == SManga.ONGOING,
             isLocal = manga.isLocal(),
@@ -112,14 +130,8 @@ class HeldComicViewModel(
         )
     }
 
-    private suspend fun nextAfterLastRead(mangaId: Long): Chapter? {
-        val lastRead = getHistory.await(mangaId).maxByOrNull { it.readAt?.time ?: 0L } ?: return null
-        return getNextChapters.await(mangaId, lastRead.chapterId, onlyUnread = false)
-            .firstOrNull()
-            ?.takeIf { !it.read }
-    }
-
-    fun pick(mangaId: Long) {
+    fun pick(mangaId: Long, issueId: Long? = null) {
+        pickedIssueId.value = issueId
         pickedId.value = mangaId
     }
 
@@ -128,8 +140,12 @@ class HeldComicViewModel(
     }
 
     /** Holds [mangaId] for as long as nothing else has been picked. */
-    fun suggest(mangaId: Long?) {
-        suggestedId.value = mangaId
+    fun suggest(mangaId: Long?, issueId: Long? = null) {
+        suggestion.value = Suggestion(mangaId, issueId)
+    }
+
+    fun takeOffPile(manga: Manga) {
+        viewModelScope.launchNonCancellable { readingPile.takeOff(manga.id) }
     }
 
     /** Asks the source about a comic that has only been seen on its shelf so far. */
@@ -183,6 +199,8 @@ class HeldComicViewModel(
     }
 }
 
+private data class Suggestion(val mangaId: Long?, val issueId: Long?)
+
 @Immutable
 data class HeldComic(
     val manga: Manga,
@@ -192,6 +210,8 @@ data class HeldComic(
     val hasProgress: Boolean,
     /** What "Read" opens. Null until there's anything to read. */
     val next: Chapter?,
+    /** Where reading had got to, when [next] was asked for and isn't what comes next. */
+    val behindAt: Chapter?,
     val isAllRead: Boolean,
     val isRunning: Boolean,
     val isLocal: Boolean,
