@@ -8,6 +8,10 @@ jobs:
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [open, cover, gemini]
     steps:
       - uses: actions/checkout@v4
       - name: Get APK
@@ -27,9 +31,9 @@ jobs:
           profile: pixel_tablet
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: python3 ci/drive.py
+          script: python3 ci/drive.py ${{ matrix.mode }}
       - name: Keep screenshots
         if: always()
         run: |
           git config user.name shots; git config user.email shots@local
-          git checkout --orphan claude/tmp-shots-out; git rm -rfq --cached .; git add -f out; git commit -qm shots; git push -f origin claude/tmp-shots-out
+          git checkout --orphan claude/tmp-shots-out-${{ matrix.mode }}; git rm -rfq --cached .; git add -f out; git commit -qm shots; git push -f origin claude/tmp-shots-out-${{ matrix.mode }}

@@ -93,15 +93,17 @@ def tour(k,open_):
     tap('Salt Hour',long=True);shot(f'{k}-19-selection');back()
     tap('Search',wait=1.5);sh('input text moth');time.sleep(2.5);shot(f'{k}-20-search')
 prefs('');sh('logcat -c')
-size(*OPEN);tour('open',True)
-size(*COVER);tour('cover',False)
-# Gemini
+def alive():return 'device' in S.run(['adb','get-state'],capture_output=True,text=True).stdout
 key='<string name="__PRIVATE_gemini_api_key">%s</string>'
-prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting');time.sleep(9);shot('g-02-sorted')
-tap('Undo',wait=3);shot('g-03-undone')
-tap('More options',True,wait=1.5);shot('g-04-menu');tap('Sort with Gemini',wait=8);shot('g-05-sorted-again');tap('Mysteries',wait=2);shot('g-06-second-shelf')
-size(*COVER);start(8);shot('g-07-cover-sorted')
-sh(f'am force-stop {P}');prefs(key%'bad');size(*OPEN);start(10);shot('g-08-bad-key');tap('Settings',wait=3);shot('g-09-settings');sh('input swipe 1800 1500 1800 700 300');time.sleep(1);shot('g-10-settings-down')
-tap('Gemini API key',wait=2);shot('g-11-key')
-json.dump(log,open('out/gemini.json','w'),indent=1,ensure_ascii=False)
-l=sh('logcat -d -t 9000');open('out/crash.txt','w').write('\n'.join(q for q in l.split('\n') if re.search('AndroidRuntime|FATAL|foldchiyomi.*(E |Exception)|logcat.*rror',q))[:60000])
+if MODE=='open':size(*OPEN);tour('open',True)
+if MODE=='cover':size(*COVER);tour('cover',False)
+if MODE=='gemini':
+    prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting');time.sleep(9);shot('g-02-sorted')
+    tap('Undo',wait=3);shot('g-03-undone')
+    tap('More options',True,wait=1.5);shot('g-04-menu');tap('Sort with Gemini',wait=9);shot('g-05-sorted-again');tap('Mysteries',wait=2);shot('g-06-second-shelf')
+    size(*COVER);start(8);shot('g-07-cover-sorted')
+    sh(f'am force-stop {P}');prefs(key%'bad');size(*OPEN);start(10);shot('g-08-bad-key');tap('Settings',wait=3);shot('g-09-settings');sh('input swipe 1800 1500 1800 700 300');time.sleep(1);shot('g-10-settings-down')
+    tap('Gemini API key',wait=2);shot('g-11-key')
+    json.dump(log,open('out/gemini.json','w'),indent=1,ensure_ascii=False)
+print('ALIVE',alive())
+l=sh('logcat -d -t 9000');open(f'out/crash-{MODE}.txt','w').write('\n'.join(q for q in l.split('\n') if re.search('AndroidRuntime|FATAL|foldchiyomi.*(E |Exception)|logcat.*rror',q))[:60000])
