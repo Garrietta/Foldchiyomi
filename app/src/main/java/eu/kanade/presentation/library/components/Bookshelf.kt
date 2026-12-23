@@ -66,14 +66,14 @@ import eu.kanade.presentation.scene.spineThickness
 import eu.kanade.presentation.theme.AppFontFamily
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.library.LibraryItem
-import kotlin.math.ceil
-import kotlin.math.roundToInt
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Check
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.asMangaCover
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 
 /**
  * The library as it would stand in a bookcase: what's being read faces out, everything else shows its spine, and a

@@ -54,7 +54,6 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.Source
-import kotlin.math.roundToInt
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.rounded.Brush
 import org.intellij.markdown.MarkdownElementTypes
@@ -65,6 +64,7 @@ import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.secondaryItemAlpha
+import kotlin.math.roundToInt
 
 @Composable
 fun ExpandableMangaDescription(

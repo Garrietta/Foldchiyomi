@@ -4,9 +4,14 @@ All notable changes to Foldchiyomi are documented here. For the changes it inher
 
 ## [v1.8.2] - Unreleased
 
+### Added
+- **Your library is a bookcase.** What you're reading faces out, everything else shows its spine in the colour of its cover, and a longer series makes a thicker book. Tap a comic to take it off the shelf: on the open phone it's in your hand on the left page, with Read, All issues and the rest under it; on the cover screen it's held up in front of the shelf. The old grids and the list are still under Filter, sort and view.
+- **Every source is a shop.** They stand along a street with their newest comics in the window, one for what's on the phone and an empty one at the end for the next source. Inside, comics hang on a wire wall, new arrivals first. Take one down to see how many issues it has and add it to your library.
+- **Sort with Gemini.** With a Gemini API key of your own (Settings → Library), Gemini arranges the whole library on shelves by itself and finds a place for every comic you add later. Comics you move by hand stay where you put them, and a sort can be undone.
+
 ### Changed
-- **The app is laid out as a spread.** On the open phone, Library shows what you're reading on the left page and the shelf on the right; Updates shows what's new beside what's expected; a series has its details on the left and its issues on the right. The pages meet at the fold.
-- **Tabs moved to the outer edge** of the open phone, under the thumb. On the cover screen they run along the bottom, below a strip to resume reading.
+- **One floating bar for getting around,** on both screens: Library, Stores, New issues and More. History is under More, and extensions and migration are under Stores → ⋮ → Manage sources.
+- **A series opens like a comic:** the cover turns back, and inside are the title page with everything you can do with it, and the issues. The pages meet at the fold.
 - **The reader's buttons are split into two groups**, one for each thumb, with labels and a switch for bubble zoom.
 - **Neutral colours with one blue.** The default theme no longer follows the wallpaper; pick Dynamic in Settings → Appearance for that.
 - **Made for comics:** left to right is the default, the reader no longer asks for a direction, and chapters are called issues. The settings for both are still there.

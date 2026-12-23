@@ -210,7 +210,7 @@ private fun HeldComic.status(): String? {
     return when {
         total == 0 && isFetching -> stringResource(MR.strings.held_fetching)
         total == 0 -> name.years
-        !onShelf -> listOfNotNull(issues, name.years).joinToString()
+        !onShelf || (!hasProgress && total > 1) -> listOfNotNull(issues, name.years).joinToString()
         isAllRead && isRunning && total > 1 -> stringResource(MR.strings.held_caught_up, total)
         isAllRead -> pluralStringResource(MR.plurals.held_all_read, total, total)
         page != null && nextIssue != null && unread > 1 -> {

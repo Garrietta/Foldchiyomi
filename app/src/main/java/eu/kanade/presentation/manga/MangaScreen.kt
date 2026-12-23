@@ -68,6 +68,7 @@ import eu.kanade.presentation.manga.components.MangaChapterListItem
 import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
 import eu.kanade.presentation.manga.components.TurningCover
+import eu.kanade.presentation.scene.ComicName
 import eu.kanade.presentation.scene.PaperTheme
 import eu.kanade.presentation.scene.SystemBarIconsEffect
 import eu.kanade.presentation.scene.issueLabel
@@ -77,7 +78,6 @@ import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import kotlin.time.Instant
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.missingChaptersCount
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -91,6 +91,7 @@ import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.source.local.isLocal
+import kotlin.time.Instant
 
 @Composable
 fun MangaScreen(
@@ -329,7 +330,7 @@ private fun MangaScreenSmallImpl(
                 label = "Top Bar Background",
             )
             MangaToolbar(
-                title = state.manga.title,
+                title = remember(state.manga.title) { ComicName.of(state.manga.title).name },
                 hasFilters = state.filterActive,
                 navigateUp = navigateUp,
                 onClickFilter = onFilterClicked,
@@ -562,7 +563,7 @@ fun MangaScreenLargeImpl(
                 modifier = Modifier
                     .onSizeChanged { topBarHeight = it.height }
                     .spreadBackground(),
-                title = state.manga.title,
+                title = remember(state.manga.title) { ComicName.of(state.manga.title).name },
                 hasFilters = state.filterActive,
                 navigateUp = navigateUp,
                 onClickFilter = onFilterButtonClicked,

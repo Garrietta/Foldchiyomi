@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.FiberNew
 import mihon.icons.materialsymbols.rounded.MoreHoriz
-import mihon.icons.materialsymbols.rounded.NewReleases
 import mihon.icons.materialsymbols.rounded.Newsstand
 import mihon.icons.materialsymbols.rounded.Storefront
 import tachiyomi.i18n.MR
@@ -60,7 +60,7 @@ fun HomeNavPill(
                 icon = when (place) {
                     HomePlace.Library -> MaterialSymbols.Rounded.Newsstand
                     HomePlace.Stores -> MaterialSymbols.Rounded.Storefront
-                    HomePlace.NewIssues -> MaterialSymbols.Rounded.NewReleases
+                    HomePlace.NewIssues -> MaterialSymbols.Rounded.FiberNew
                     HomePlace.More -> MaterialSymbols.Rounded.MoreHoriz
                 },
                 isSelected = place == current,

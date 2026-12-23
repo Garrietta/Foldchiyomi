@@ -22,11 +22,11 @@ import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import kotlin.math.max
-import kotlin.math.min
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tachiyomi.domain.manga.model.MangaCover
+import kotlin.math.max
+import kotlin.math.min
 
 /** What a comic looks like edge on: the main colour of its cover, and a small copy of the cover itself. */
 @Immutable
