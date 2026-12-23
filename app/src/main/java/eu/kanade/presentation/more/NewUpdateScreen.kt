@@ -27,7 +27,7 @@ import tachiyomi.presentation.core.screens.InfoScreen
 
 @Composable
 fun NewUpdateScreen(
-    versionName: String,
+    version: String,
     changelogInfo: String,
     stage: NewUpdateScreenModel.Stage,
     downloadProgress: () -> Int,
@@ -38,7 +38,10 @@ fun NewUpdateScreen(
     InfoScreen(
         icon = MaterialSymbols.Rounded.NewReleases,
         headingText = stringResource(MR.strings.update_check_notification_update_available),
-        subtitleText = versionName,
+        subtitleText = when (stage) {
+            NewUpdateScreenModel.Stage.Failed -> stringResource(MR.strings.update_failed)
+            else -> version
+        },
         acceptText = when (stage) {
             NewUpdateScreenModel.Stage.Available -> stringResource(MR.strings.update_check_confirm)
             NewUpdateScreenModel.Stage.Downloading -> stringResource(
@@ -80,7 +83,7 @@ fun NewUpdateScreen(
 private fun NewUpdateScreenPreview() {
     TachiyomiPreviewTheme {
         NewUpdateScreen(
-            versionName = "v0.99.9",
+            version = "0.99.9, build 99",
             changelogInfo = """
                 ## Yay
                 Foobar

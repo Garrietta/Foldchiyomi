@@ -27,26 +27,34 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.LogPriority
+import okio.HashingSource
+import okio.blackholeSink
+import okio.buffer
+import okio.source
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.system.logcat
 import java.io.File
+import java.io.IOException
 
 @AssistedInject
 class NewUpdateScreenModel(
-    @Assisted changelogInfo: String,
     @Assisted private val downloadLink: String,
+    @Assisted private val sha256: String?,
     private val context: Context,
     private val network: NetworkHelper,
 ) : ViewModel() {
 
     val state: StateFlow<NewUpdateScreenModel.State>
-        field = MutableStateFlow<NewUpdateScreenModel.State>(State(changelogInfo = changelogInfo))
+        field = MutableStateFlow<NewUpdateScreenModel.State>(State())
 
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(AppScope::class)
     interface Factory : ManualViewModelAssistedFactory {
-        fun create(changelogInfo: String, downloadLink: String): NewUpdateScreenModel
+        fun create(
+            @Assisted downloadLink: String,
+            @Assisted sha256: String?,
+        ): NewUpdateScreenModel
     }
 
     private val apkFile: File
@@ -60,8 +68,12 @@ class NewUpdateScreenModel(
         downloadJob = viewModelScope.launch {
             state.update { it.copy(downloadProgress = 0, stage = Stage.Downloading) }
             try {
-                withIOContext { downloadApk() }
+                withIOContext {
+                    downloadApk()
+                    checkApk()
+                }
                 state.update { it.copy(downloadProgress = 100, stage = Stage.Downloaded) }
+                installUpdate()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -95,6 +107,17 @@ class NewUpdateScreenModel(
         response.body.source().saveTo(apkFile)
     }
 
+    /** Android checks who made it. This is so that half a download isn't offered to it in the first place. */
+    private fun checkApk() {
+        if (sha256 == null) return
+        val actual = HashingSource.sha256(apkFile.source()).use { source ->
+            source.buffer().readAll(blackholeSink())
+            source.hash.hex()
+        }
+        if (!actual.equals(sha256, ignoreCase = true)) throw IOException("The file isn't the one that was released")
+    }
+
+    /** Hands it over to Android, which asks whether it's all right and opens the new version afterwards. */
     fun installUpdate() {
         val intent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkFile.getUriCompat(context), ExtensionInstaller.APK_MIME)
@@ -105,7 +128,6 @@ class NewUpdateScreenModel(
 
     @Immutable
     data class State(
-        val changelogInfo: String,
         val downloadProgress: Int = 0,
         val stage: Stage = Stage.Available,
     )

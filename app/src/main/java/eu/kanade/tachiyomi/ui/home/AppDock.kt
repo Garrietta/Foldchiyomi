@@ -18,6 +18,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.home.DockPlace
 import eu.kanade.presentation.home.HomeDock
+import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.ui.pile.PileComic
 import eu.kanade.tachiyomi.ui.pile.ReadingPile
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
@@ -53,6 +54,7 @@ class AppDockViewModel(
     private val readingPile: ReadingPile,
     libraryPreferences: LibraryPreferences,
     sourcePreferences: SourcePreferences,
+    updateChecker: AppUpdateChecker,
 ) : ViewModel() {
 
     val comics: StateFlow<List<PileComic>> = readingPile.comics.whileSeen(emptyList())
@@ -66,6 +68,8 @@ class AppDockViewModel(
         .whileSeen(0)
 
     val storeUpdates: StateFlow<Int> = sourcePreferences.extensionUpdatesCount.changes().whileSeen(0)
+
+    val hasNewVersion: StateFlow<Boolean> = updateChecker.available.map { it != null }.whileSeen(false)
 
     fun onPileExplained() {
         readingPile.hasBeenExplained.set(true)
@@ -91,13 +95,20 @@ fun AppDock(
     val explainsPile by viewModel.explainsPile.collectAsStateWithLifecycle()
     val newIssues by viewModel.newIssues.collectAsStateWithLifecycle()
     val storeUpdates by viewModel.storeUpdates.collectAsStateWithLifecycle()
+    val hasNewVersion by viewModel.hasNewVersion.collectAsStateWithLifecycle()
 
     HomeDock(
         places = HomePlace.entries.map { place ->
             val (count, description) = when (place) {
-                HomePlace.NewIssues -> newIssues to MR.plurals.notification_chapters_generic
-                HomePlace.Stores -> storeUpdates to MR.plurals.update_check_notification_ext_updates
-                else -> 0 to null
+                HomePlace.Library -> 0 to null
+                HomePlace.Stores -> {
+                    storeUpdates to MR.plurals.update_check_notification_ext_updates.describe(storeUpdates)
+                }
+                HomePlace.NewIssues -> newIssues to MR.plurals.notification_chapters_generic.describe(newIssues)
+                HomePlace.More -> {
+                    val newVersion = stringResource(MR.strings.update_check_notification_update_available)
+                    if (hasNewVersion) 1 to newVersion else 0 to null
+                }
             }
             DockPlace(
                 label = stringResource(place.labelRes),
@@ -110,7 +121,7 @@ fun AppDock(
                 isSelected = place == current,
                 onClick = { onSelect(place) },
                 badge = count.takeIf { it > 0 }?.let { if (it > MAX_BADGE) "$MAX_BADGE+" else it.toString() },
-                badgeDescription = description.describe(count),
+                badgeDescription = description,
             )
         },
         comics = comics,
@@ -126,9 +137,8 @@ fun AppDock(
 }
 
 @Composable
-private fun PluralsResource?.describe(count: Int): String? {
-    if (this == null || count <= 0) return null
-    return pluralStringResource(this, count, count)
+private fun PluralsResource.describe(count: Int): String? {
+    return if (count > 0) pluralStringResource(this, count, count) else null
 }
 
 private const val MAX_BADGE = 99

@@ -6,7 +6,7 @@
 
 ### Mihon, made for foldables — with a page turn that feels like paper
 
-[![Latest release](https://img.shields.io/github/v/release/GarrettKK/Foldchiyomi?label=Download&labelColor=27303D&color=0877d2)](https://github.com/GarrettKK/Foldchiyomi/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/Garrietta/Foldchiyomi?label=Download&labelColor=27303D&color=0877d2)](https://github.com/Garrietta/Foldchiyomi/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/github/license/GarrettKK/Foldchiyomi?labelColor=27303D&color=0877d2)](/LICENSE)
 
 *Requires Android 8.0 or higher.*
@@ -68,7 +68,7 @@ To add an extension repository, open **Settings → Browse → Extension repos**
 
 ## Download
 
-Get the APK from [Releases](https://github.com/GarrettKK/Foldchiyomi/releases/latest):
+Get the APK from [Releases](https://github.com/Garrietta/Foldchiyomi/releases/latest):
 
 - `Foldchiyomi-<version>-arm64-v8a.apk` is for almost every modern phone.
 - `Foldchiyomi-<version>-universal.apk` works on any device if you're not sure.

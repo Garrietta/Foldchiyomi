@@ -1116,14 +1116,14 @@
     <string name="file_null_uri_error">No file selected</string>
 
     <!--UpdateCheck-->
-    <string name="update_check_confirm">Download</string>
+    <string name="update_check_confirm">Update</string>
+    <string name="update_build">%1$s, build %2$d</string>
+    <string name="update_failed">The update couldn’t be downloaded. Check your connection and try again.</string>
     <string name="update_check_open">Open on GitHub</string>
-    <!-- reserved for future use -->
-    <string name="update_check_eol">This Android version is no longer supported</string>
-    <string name="update_check_no_new_updates">No new updates available</string>
+    <string name="update_check_no_new_updates">You have the newest version</string>
 
     <!--UpdateCheck Notifications-->
-    <string name="update_check_notification_update_available">New version available!</string>
+    <string name="update_check_notification_update_available">There’s a new version</string>
 
     <!-- Information Text -->
     <string name="information_no_downloads">No downloads</string>

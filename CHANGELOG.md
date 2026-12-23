@@ -6,6 +6,8 @@ All notable changes to Foldchiyomi are documented here. For the changes it inher
 
 ### Added
 - **The reading pile.** What you're reading stands next to the bar on every page, with the last one in front. Tap it and you're back on the page where you stopped. Slide across the pile, or tap the ones behind, to choose another; let go to read it, or move your finger up to leave them all. **⋮ → Take off the pile** puts one away until you read it again.
+- **Slide along the bar.** The marker follows your finger, with the name above it, and you go to the place where you let go. A flick goes to the next one.
+- **Updates come straight from GitHub.** When there's a new build the app says so once, and after that it waits at the top of **More**, with a mark on the bar. One tap downloads it, checks it and hands it to Android to install.
 - **New issues hang on a rack of their own,** a shelf for each day, with several issues of a comic together. On the open phone the one you tap is held up on the left. Upcoming issues are behind the calendar.
 - **Something to go on with after the last issue.** Past the last page of the newest issue the reader says when the next one is likely, and shows the rest of your pile.
 - **Your library is a bookcase.** What you're reading faces out, everything else shows its spine in the colour of its cover, and a longer series makes a thicker book. Tap a comic to take it off the shelf: on the open phone it's in your hand on the left page, with Read, All issues and the rest under it; on the cover screen it's held up in front of the shelf. The old grids and the list are still under Filter, sort and view.

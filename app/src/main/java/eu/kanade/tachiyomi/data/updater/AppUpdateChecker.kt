@@ -1,49 +1,61 @@
 package eu.kanade.tachiyomi.data.updater
 
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.util.system.isFossBuildType
-import eu.kanade.tachiyomi.util.system.isNightlyBuildType
+import eu.kanade.tachiyomi.util.system.updaterEnabled
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.release.interactor.GetApplicationRelease
+import tachiyomi.domain.release.model.Release
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
 
+/** Looks on GitHub for a newer build of the app. */
 @Inject
+@SingleIn(AppScope::class)
 class AppUpdateChecker(
     private val getApplicationRelease: GetApplicationRelease,
+    preferenceStore: PreferenceStore,
 ) {
+    private val shownBuild = preferenceStore.getInt(Preference.appStateKey("update_shown_build"), 0)
+    private var lastChecked = Instant.DISTANT_PAST
 
-    suspend fun checkForUpdate(forceCheck: Boolean = false): GetApplicationRelease.Result {
-        // Disable app update checks for older Android versions that we're going to drop support for
-        // if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-        //     return GetApplicationRelease.Result.OsTooOld
-        // }
+    /** The build there is to update to, for as long as it's known. */
+    val available: StateFlow<Release?>
+        field = MutableStateFlow<Release?>(null)
 
-        return withIOContext {
-            val result = getApplicationRelease.await(
-                GetApplicationRelease.Arguments(
-                    isFossBuildType,
-                    isNightlyBuildType,
-                    BuildConfig.COMMIT_COUNT.toInt(),
-                    BuildConfig.VERSION_NAME,
-                    GITHUB_REPO,
-                    forceCheck,
-                ),
-            )
+    /** Returns the newest build, or null if this is it. */
+    suspend fun checkNow(): Release? = withIOContext {
+        val release = getApplicationRelease.await(GITHUB_REPO, installedBuild)
+        lastChecked = Clock.System.now()
+        available.value = release
+        release
+    }
 
-            result
-        }
+    /** Looks now and then, however often it's called. */
+    suspend fun checkIfDue() {
+        if (updaterEnabled && Clock.System.now() - lastChecked >= CHECK_EVERY) checkNow()
+    }
+
+    /** Whether [release] hasn't been offered yet. Says so once for every build: after that it waits under More. */
+    fun isFirstTimeFor(release: Release): Boolean {
+        if (release.build <= shownBuild.get()) return false
+        shownBuild.set(release.build)
+        return true
     }
 }
 
-// Foldchiyomi releases, not Mihon's: an upstream APK would replace the page curl.
-const val GITHUB_REPO: String = "GarrettKK/Foldchiyomi"
+const val GITHUB_REPO: String = "Garrietta/Foldchiyomi"
 
-val RELEASE_TAG: String by lazy {
-    if (isNightlyBuildType) {
-        "r${BuildConfig.COMMIT_COUNT}"
-    } else {
-        "v${BuildConfig.VERSION_NAME}"
-    }
-}
+const val RELEASES_URL = "https://github.com/$GITHUB_REPO/releases"
 
-val RELEASE_URL = "https://github.com/$GITHUB_REPO/releases/tag/$RELEASE_TAG"
+/** Which build this is. They're numbered by the commits that went into them. */
+val installedBuild: Int = BuildConfig.COMMIT_COUNT.toIntOrNull() ?: 0
+
+private val CHECK_EVERY = 3.hours

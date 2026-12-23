@@ -10,7 +10,6 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
 import kotlinx.serialization.json.Json
-import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.domain.release.model.Release
 import tachiyomi.domain.release.service.ReleaseService
 
@@ -22,50 +21,16 @@ class ReleaseServiceImpl(
     private val json: Json,
 ) : ReleaseService {
 
-    override suspend fun latest(arguments: GetApplicationRelease.Arguments): Release? {
-        val release = with(json) {
+    override suspend fun getBuilds(repository: String): List<Release> {
+        val releases = with(json) {
             networkService.client
-                .newCall(GET("https://api.github.com/repos/${arguments.repository}/releases/latest"))
+                .newCall(GET("https://api.github.com/repos/$repository/releases?per_page=$MOST_RELEASES"))
                 .awaitSuccess()
-                .parseAs<GithubRelease>()
+                .parseAs<List<GithubRelease>>()
         }
-
-        val downloadLink = getDownloadLink(release = release) ?: return null
-
-        return Release(
-            version = release.version,
-            info = release.info.substringBeforeLast("<!-->").replace(gitHubUsernameMentionRegex) { mention ->
-                "[${mention.value}](https://github.com/${mention.value.substring(1)})"
-            },
-            releaseLink = release.releaseLink,
-            downloadLink = downloadLink,
-        )
-    }
-
-    private fun getDownloadLink(release: GithubRelease): String? {
-        val map = release.assets.associate { asset ->
-            BUILD_TYPES.find { "-$it" in asset.name } to asset.downloadLink
-        }
-
-        // Foldchiyomi ships its foss build split per ABI as well, so it updates the same way.
-        return map[Build.SUPPORTED_ABIS[0]] ?: map[FOSS] ?: map[null]
-    }
-
-    companion object {
-        private const val FOSS = "foss"
-        private val BUILD_TYPES = listOf(FOSS, "arm64-v8a", "armeabi-v7a", "x86_64", "x86")
-
-        /**
-         * Regular expression that matches a mention to a valid GitHub username, like it's
-         * done in GitHub Flavored Markdown. It follows these constraints:
-         *
-         * - Alphanumeric with single hyphens (no consecutive hyphens)
-         * - Cannot begin or end with a hyphen
-         * - Max length of 39 characters
-         *
-         * Reference: https://stackoverflow.com/a/30281147
-         */
-        private val gitHubUsernameMentionRegex = """\B@([a-z0-9](?:-(?=[a-z0-9])|[a-z0-9]){0,38}(?<=[a-z0-9]))"""
-            .toRegex(RegexOption.IGNORE_CASE)
+        val abis = Build.SUPPORTED_ABIS.toList()
+        return releases.mapNotNull { it.toRelease(abis) }
     }
 }
+
+private const val MOST_RELEASES = 20

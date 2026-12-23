@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more
 
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
@@ -17,6 +18,7 @@ import mihon.icons.materialsymbols.rounded.CloudOff
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.History
 import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.materialsymbols.rounded.NewReleases
 import mihon.icons.materialsymbols.rounded.QueryStats
 import mihon.icons.materialsymbols.rounded.Settings
 import mihon.icons.materialsymbols.rounded.Storage
@@ -35,6 +37,8 @@ fun MoreScreen(
     onDownloadedOnlyChange: (Boolean) -> Unit,
     incognitoMode: Boolean,
     onIncognitoModeChange: (Boolean) -> Unit,
+    newVersion: String?,
+    onClickNewVersion: () -> Unit,
     onClickHistory: (() -> Unit)?,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
@@ -52,6 +56,18 @@ fun MoreScreen(
         },
     ) { contentPadding ->
         ScrollbarLazyColumn(contentPadding = contentPadding) {
+            if (newVersion != null) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.update_check_notification_update_available),
+                        subtitle = newVersion,
+                        icon = MaterialSymbols.Rounded.NewReleases,
+                        iconTint = MaterialTheme.colorScheme.primary,
+                        onPreferenceClick = onClickNewVersion,
+                    )
+                }
+                item { HorizontalDivider() }
+            }
             item {
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.label_downloaded_only),

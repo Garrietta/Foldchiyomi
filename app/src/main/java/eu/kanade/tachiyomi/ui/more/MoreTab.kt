@@ -34,6 +34,7 @@ import eu.kanade.presentation.util.Tab
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
@@ -48,6 +49,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import mihon.feature.support.SupportUsScreen
 import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.domain.release.model.Release
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.LocalFloatingBarSpace
 import tachiyomi.presentation.core.i18n.stringResource
@@ -101,12 +103,15 @@ data object MoreTab : Tab {
         val viewModel = metroViewModel<MoreViewModel>()
         val scope = rememberCoroutineScope()
         val downloadQueueState by viewModel.downloadQueueState.collectAsStateWithLifecycle()
+        val newVersion by viewModel.newVersion.collectAsStateWithLifecycle()
         MoreScreen(
             downloadQueueStateProvider = { downloadQueueState },
             downloadedOnly = viewModel.downloadedOnly,
             onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
             incognitoMode = viewModel.incognitoMode,
             onIncognitoModeChange = { viewModel.incognitoMode = it },
+            newVersion = newVersion?.let { stringResource(MR.strings.update_build, it.versionName, it.build) },
+            onClickNewVersion = { newVersion?.let { navigator.push(NewUpdateScreen(it)) } },
             onClickHistory = onClickHistory?.let { { scope.launch { it() } } },
             onClickDownloadQueue = { navigator.push(DownloadQueueScreen) },
             onClickCategories = { navigator.push(CategoryScreen()) },
@@ -125,7 +130,10 @@ data object MoreTab : Tab {
 class MoreViewModel(
     private val downloadManager: DownloadManager,
     preferences: BasePreferences,
+    updateChecker: AppUpdateChecker,
 ) : ViewModel() {
+
+    val newVersion: StateFlow<Release?> = updateChecker.available
 
     var downloadedOnly by preferences.downloadedOnly.asState(viewModelScope)
     var incognitoMode by preferences.incognitoMode.asState(viewModelScope)
