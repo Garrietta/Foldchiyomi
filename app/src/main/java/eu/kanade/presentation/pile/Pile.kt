@@ -193,9 +193,9 @@ fun PileBackdrop(
                 val top = (geometry.label - BACKDROP_ABOVE_LABEL.dp.toPx()).coerceAtLeast(0f)
                 drawRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.10f * spread),
-                        0.24f to Color.Black.copy(alpha = 0.76f * spread),
-                        1f to Color.Black.copy(alpha = 0.90f * spread),
+                        0f to Color.Transparent,
+                        0.25f to Color.Black.copy(alpha = 0.82f * spread),
+                        1f to Color.Black.copy(alpha = 0.92f * spread),
                         startY = top,
                         endY = size.height,
                     ),
@@ -373,4 +373,4 @@ internal fun PileComic.status(): String {
 
 private const val HOLD_MILLIS = 200L
 private const val MAKE_WAY = 15f
-private const val BACKDROP_ABOVE_LABEL = 130f
+private const val BACKDROP_ABOVE_LABEL = 170f

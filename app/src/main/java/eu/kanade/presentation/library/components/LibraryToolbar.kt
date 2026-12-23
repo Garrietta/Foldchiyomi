@@ -103,7 +103,11 @@ private fun LibraryRegularToolbar(
         modifier = if (isOnBookcase) Modifier.bookcaseRail() else Modifier,
         backgroundColor = Color.Transparent.takeIf { isOnBookcase },
         titleContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                // Clear of the bookcase's frame, in line with the first book
+                modifier = Modifier.padding(start = if (isOnBookcase) 8.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     text = title.text,
                     fontWeight = FontWeight.SemiBold,
