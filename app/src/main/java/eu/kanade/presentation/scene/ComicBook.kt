@@ -48,15 +48,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import eu.kanade.tachiyomi.R
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import tachiyomi.domain.manga.model.MangaCover
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import tachiyomi.domain.manga.model.MangaCover
 
 /** Archivo Condensed (SIL Open Font License), narrow enough for a title to be read down a spine. */
 val SpineFontFamily = FontFamily(Font(R.font.archivo_condensed_bold, FontWeight.Bold))

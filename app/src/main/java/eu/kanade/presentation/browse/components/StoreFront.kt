@@ -38,12 +38,12 @@ import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.theme.AppFontFamily
 import eu.kanade.tachiyomi.R
-import kotlin.math.absoluteValue
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Add
-import tachiyomi.domain.manga.model.MangaCover as MangaCoverData
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
+import kotlin.math.absoluteValue
+import tachiyomi.domain.manga.model.MangaCover as MangaCoverData
 
 /** How a shop on the street looks: its front, the lettering on its sign and what stands in its window. */
 enum class StoreLook(

@@ -83,7 +83,6 @@ import eu.kanade.presentation.scene.statusBarHeight
 import eu.kanade.presentation.theme.AppFontFamily
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.R
-import kotlin.math.ceil
 import kotlinx.coroutines.flow.StateFlow
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
@@ -97,6 +96,7 @@ import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import kotlin.math.ceil
 
 /** Which of a store's comics are on its wall. */
 @Immutable

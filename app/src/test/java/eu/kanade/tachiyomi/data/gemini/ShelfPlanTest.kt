@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.data.gemini
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.string.shouldContain
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Test
 import tachiyomi.domain.library.model.LibraryManga

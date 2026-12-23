@@ -48,8 +48,6 @@ import eu.kanade.presentation.scene.rememberSpineArt
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import kotlin.time.Clock
-import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -67,6 +65,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /** The top of a comic's first page: what it's called, when it ran, who made it and where it came from. */
 @Composable

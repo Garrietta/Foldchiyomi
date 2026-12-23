@@ -1,10 +1,10 @@
 package eu.kanade.tachiyomi.data.gemini
 
 import android.content.Context
-import java.io.IOException
 import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import java.io.IOException
 
 val GeminiLibrarySorter.News.Failed.isAboutKey: Boolean
     get() = (error as? GeminiException)?.reason == GeminiException.Reason.BadKey
