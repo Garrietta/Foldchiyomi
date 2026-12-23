@@ -22,6 +22,8 @@ import eu.kanade.presentation.manga.DownloadAction
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.gemini.GeminiLibrarySorter
+import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -93,7 +95,18 @@ class LibraryViewModel(
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
     private val trackerManager: TrackerManager,
+    private val geminiPreferences: GeminiPreferences,
+    private val geminiLibrarySorter: GeminiLibrarySorter,
 ) : ViewModel() {
+
+    init {
+        geminiLibrarySorter.start()
+    }
+
+    val isBeingSorted = geminiLibrarySorter.isSorting
+    val sortingNews = geminiLibrarySorter.news
+    val hasGeminiKey: Boolean
+        get() = geminiPreferences.apiKey.get().isNotBlank()
 
     private val searchQuery = MutableStateFlow<String?>(null)
 
@@ -310,6 +323,10 @@ class LibraryViewModel(
             }
         }
 
+        val arrangedPlaces by lazy {
+            libraryPreferences.arrangedOrder.get().withIndex().associate { (place, id) -> id to place }
+        }
+
         fun LibrarySort.comparator(): Comparator<LibraryItem> = Comparator { manga1, manga2 ->
             when (this.type) {
                 LibrarySort.Type.Alphabetical -> {
@@ -344,6 +361,12 @@ class LibraryViewModel(
                     val item1Score = trackerScores[manga1.id] ?: defaultTrackerScoreSortValue
                     val item2Score = trackerScores[manga2.id] ?: defaultTrackerScoreSortValue
                     item1Score.compareTo(item2Score)
+                }
+                LibrarySort.Type.Arranged -> {
+                    // Anything that hasn't been given a place yet goes at the end
+                    val place1 = arrangedPlaces[manga1.id] ?: Int.MAX_VALUE
+                    val place2 = arrangedPlaces[manga2.id] ?: Int.MAX_VALUE
+                    place1.compareTo(place2)
                 }
                 LibrarySort.Type.Random -> {
                     error("Why Are We Still Here? Just To Suffer?")
@@ -593,6 +616,12 @@ class LibraryViewModel(
             }
         }
     }
+
+    fun sortWithGemini() = geminiLibrarySorter.sortAgain()
+
+    fun undoSorting() = geminiLibrarySorter.undo()
+
+    fun acknowledge(news: GeminiLibrarySorter.News) = geminiLibrarySorter.acknowledge(news)
 
     fun getDisplayMode(): PreferenceMutableState<LibraryDisplayMode> {
         return libraryPreferences.displayMode.asState(viewModelScope)

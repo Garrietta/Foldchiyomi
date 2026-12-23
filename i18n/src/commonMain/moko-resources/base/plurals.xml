@@ -126,6 +126,10 @@
         <item quantity="one">%1$d comic on your shelf</item>
         <item quantity="other">%1$d comics on your shelf</item>
     </plurals>
+    <plurals name="gemini_sorted">
+        <item quantity="one">Gemini put %1$d comics on %2$d shelf</item>
+        <item quantity="other">Gemini put %1$d comics on %2$d shelves</item>
+    </plurals>
     <plurals name="store_matches">
         <item quantity="one">%1$d match for “%2$s”</item>
         <item quantity="other">%1$d matches for “%2$s”</item>

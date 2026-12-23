@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +57,9 @@ import eu.kanade.presentation.scene.WoodTheme
 import eu.kanade.presentation.util.Tab
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.gemini.GeminiLibrarySorter
+import eu.kanade.tachiyomi.data.gemini.isAboutKey
+import eu.kanade.tachiyomi.data.gemini.message
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceViewModel.Listing
@@ -72,6 +77,7 @@ import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
@@ -118,6 +124,8 @@ data object LibraryTab : Tab {
         val viewModel = metroViewModel<LibraryViewModel>()
         val settingsViewModel = metroViewModel<LibrarySettingsViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
+
+        val isBeingSorted by viewModel.isBeingSorted.collectAsStateWithLifecycle()
 
         val snackbarHostState = remember { SnackbarHostState() }
 
@@ -206,6 +214,14 @@ data object LibraryTab : Tab {
                                 }
                             }
                         },
+                        onClickSortWithGemini = {
+                            if (viewModel.hasGeminiKey) {
+                                viewModel.sortWithGemini()
+                            } else {
+                                navigator.push(SettingsScreen(SettingsScreen.Destination.Library))
+                            }
+                        },
+                        isBeingSorted = isBeingSorted,
                         searchQuery = state.searchQuery,
                         onSearchQueryChange = viewModel::search,
                         // For scroll overlay when no tab
@@ -397,6 +413,44 @@ data object LibraryTab : Tab {
         LaunchedEffect(state.isLoading) {
             if (!state.isLoading) {
                 (context as? MainActivity)?.ready = true
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            viewModel.sortingNews.filterNotNull().collect { news ->
+                viewModel.acknowledge(news)
+                val result = snackbarHostState.showSnackbar(
+                    message = news.message(context),
+                    actionLabel = when (news) {
+                        is GeminiLibrarySorter.News.Sorted -> context.stringResource(MR.strings.action_undo)
+                        is GeminiLibrarySorter.News.Failed -> {
+                            if (news.isAboutKey) {
+                                context.stringResource(MR.strings.action_settings)
+                            } else {
+                                context.stringResource(MR.strings.action_retry).takeIf { news.isAboutWholeLibrary }
+                            }
+                        }
+                        GeminiLibrarySorter.News.Undone -> null
+                    },
+                    withDismissAction = news is GeminiLibrarySorter.News.Failed,
+                    duration = if (news is GeminiLibrarySorter.News.Undone) {
+                        SnackbarDuration.Short
+                    } else {
+                        SnackbarDuration.Long
+                    },
+                )
+                if (result != SnackbarResult.ActionPerformed) return@collect
+                when (news) {
+                    is GeminiLibrarySorter.News.Sorted -> viewModel.undoSorting()
+                    is GeminiLibrarySorter.News.Failed -> {
+                        if (news.isAboutKey) {
+                            navigator.push(SettingsScreen(SettingsScreen.Destination.Library))
+                        } else {
+                            viewModel.sortWithGemini()
+                        }
+                    }
+                    GeminiLibrarySorter.News.Undone -> {}
+                }
             }
         }
 
