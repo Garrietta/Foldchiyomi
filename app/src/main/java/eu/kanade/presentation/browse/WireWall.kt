@@ -305,7 +305,8 @@ private fun Modifier.rack(style: RackStyle): Modifier = drawWithContent {
     val tileWidth = (SceneWidth * style.scale).toPx()
     drawSceneTiles(style.rack, tileWidth, height = tileWidth * style.rack.height / style.rack.width)
     drawContent()
-    drawSceneTiles(style.lip, tileWidth, top = (RackHeight * style.scale).toPx() - tileWidth * style.lip.height / style.lip.width)
+    val lipHeight = tileWidth * style.lip.height / style.lip.width
+    drawSceneTiles(style.lip, tileWidth, top = (RackHeight * style.scale).toPx() - lipHeight)
 }
 
 private fun LazyListScope.racks(

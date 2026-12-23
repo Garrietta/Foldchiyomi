@@ -54,7 +54,9 @@ data class ComicName(
 fun shortComicNames(titles: List<String>): List<String> {
     val names = titles.map(ComicName::of)
     val shared = names.groupingBy { it.name }.eachCount()
-    return names.map { if (shared.getValue(it.name) > 1 && it.firstYear != null) "${it.name} ${it.firstYear}" else it.name }
+    return names.map {
+        if (shared.getValue(it.name) > 1 && it.firstYear != null) "${it.name} ${it.firstYear}" else it.name
+    }
 }
 
 private val numbered = Regex("""#\s?([\w.\u00BC-\u00BE]+)""")

@@ -241,7 +241,9 @@ data object LibraryTab : Tab {
                             onOpenStorageSettings = {
                                 navigator.push(SettingsScreen(SettingsScreen.Destination.DataAndStorage))
                             },
-                            onOpenLocalSource = { navigator.push(BrowseSourceScreen(LocalSource.ID, Listing.Popular.query)) },
+                            onOpenLocalSource = {
+                                navigator.push(BrowseSourceScreen(LocalSource.ID, Listing.Popular.query))
+                            },
                             onOpenGettingStarted = { handler.openUri(GETTING_STARTED_URL) },
                             modifier = Modifier.padding(contentPadding),
                         )

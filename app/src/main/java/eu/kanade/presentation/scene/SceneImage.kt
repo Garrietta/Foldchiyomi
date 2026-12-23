@@ -39,7 +39,7 @@ fun sceneCount(widthDp: Float, unit: Float = SceneWidth.value, atLeast: Int = 1)
     return (widthDp / unit).roundToInt().coerceAtLeast(atLeast)
 }
 
-/** Draws [image] [height] pixels tall from [top], repeated sideways every [tileWidth] pixels until the width is full. */
+/** Draws [image] [height] pixels tall from [top], repeated every [tileWidth] pixels until the width is full. */
 fun DrawScope.drawSceneTiles(
     image: ImageBitmap,
     tileWidth: Float,
