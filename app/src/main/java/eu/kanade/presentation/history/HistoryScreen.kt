@@ -104,7 +104,12 @@ private fun HistoryScreenContent(
     ) {
         items(
             items = history,
-            key = { "history-${it.hashCode()}" },
+            key = {
+                when (it) {
+                    is HistoryUiModel.Header -> "date-${it.date}"
+                    is HistoryUiModel.Item -> "issue-${it.item.chapterId}"
+                }
+            },
             contentType = {
                 when (it) {
                     is HistoryUiModel.Header -> "header"

@@ -38,6 +38,8 @@ import eu.kanade.tachiyomi.data.saver.Location
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
+import eu.kanade.tachiyomi.ui.pile.PileComic
+import eu.kanade.tachiyomi.ui.pile.ReadingPile
 import eu.kanade.tachiyomi.ui.reader.loader.ChapterLoader
 import eu.kanade.tachiyomi.ui.reader.loader.DownloadPageLoader
 import eu.kanade.tachiyomi.ui.reader.model.InsertPage
@@ -57,6 +59,8 @@ import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -64,6 +68,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -120,6 +125,7 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
+    readingPile: ReadingPile,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -132,6 +138,11 @@ class ReaderViewModel(
 
         fun create(@Assisted savedState: SavedStateHandle): ReaderViewModel
     }
+
+    /** What else is being read, for when this comic is finished. */
+    val pile: StateFlow<List<PileComic>> = readingPile.comics
+        .map { comics -> comics.filter { it.mangaId != mangaId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
 
     private val mutableState = MutableStateFlow(State())
     val state = mutableState.asStateFlow()
@@ -499,6 +510,8 @@ class ReaderViewModel(
      * [page]'s chapter is different from the currently active.
      */
     fun onPageSelected(page: ReaderPage) {
+        setCaughtUp(false)
+
         // InsertPage doesn't change page progress
         if (page is InsertPage) {
             return
@@ -827,6 +840,10 @@ class ReaderViewModel(
         mutableState.update { it.copy(menuVisible = visible) }
     }
 
+    fun setCaughtUp(isCaughtUp: Boolean) {
+        mutableState.update { it.copy(isCaughtUp = isCaughtUp) }
+    }
+
     fun showLoadingDialog() {
         mutableState.update { it.copy(dialog = Dialog.Loading) }
     }
@@ -1037,6 +1054,8 @@ class ReaderViewModel(
         val viewer: Viewer? = null,
         val dialog: Dialog? = null,
         val menuVisible: Boolean = false,
+        /** The page after the last issue there is has been turned to. */
+        val isCaughtUp: Boolean = false,
         @IntRange(from = -100, to = 100) val brightnessOverlayValue: Int = 0,
     ) {
         val currentChapter: ReaderChapter?

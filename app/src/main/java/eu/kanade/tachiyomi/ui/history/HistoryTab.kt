@@ -22,10 +22,12 @@ import eu.kanade.presentation.history.components.HistoryDeleteAllDialog
 import eu.kanade.presentation.history.components.HistoryDeleteDialog
 import eu.kanade.presentation.manga.DuplicateMangaDialog
 import eu.kanade.presentation.util.Tab
+import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
@@ -60,6 +62,12 @@ data object HistoryTab : Tab {
 
     @Composable
     override fun Content() {
+        // On the open phone it's across from everything else that isn't about a comic
+        if (isTabletUi()) MoreTab.Content() else HistoryPage()
+    }
+
+    @Composable
+    fun HistoryPage() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val viewModel = metroViewModel<HistoryViewModel>()

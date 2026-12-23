@@ -65,7 +65,9 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.appGraph
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.i18n.MR
 import java.io.FilterInputStream
 import java.lang.ref.WeakReference
 import java.util.TreeSet
@@ -652,11 +654,13 @@ open class WebGpuViewer(
             // Its own footprint, so the page carries its background wherever a transition puts it.
             fillPage(dst, x, y, scale, backgroundColor)
 
-            val lines: MutableList<String> = mutableListOf()
-            prevChapter?.chapter?.let { chapter -> lines.add("Previous: " + chapter.name) }
-            nextChapter?.chapter?.let { chapter -> lines.add("Next: " + chapter.name) }
+            // After the last issue there's something else on this page, laid over it by the activity
+            if (nextChapter == null) return
 
-            val text = lines.joinToString("\n")
+            val text = listOfNotNull(
+                prevChapter?.let { "${activity.stringResource(MR.strings.transition_finished)} ${it.chapter.name}" },
+                "${activity.stringResource(MR.strings.transition_next)} ${nextChapter.chapter.name}",
+            ).joinToString("\n")
 
             val padding = with(pager.state.density) { 24.dp.toPx() }
             val size = scale * with(pager.state.density) { 16.dp.toPx() }
@@ -1918,9 +1922,7 @@ open class WebGpuViewer(
 
                     if (!isContinuous) {
                         (settled as? ViewerTransitionPage)?.let { transitionPage ->
-                            if (transitionPage.prevChapter == null || transitionPage.nextChapter == null) {
-                                activity.showMenu()
-                            }
+                            onTransitionPageSelected(transitionPage)
                         }
                     }
                 }
@@ -1951,11 +1953,7 @@ open class WebGpuViewer(
         progressPage(newPage)?.let { activity.onPageSelected(it.page) }
         preloadPages(newPage)
 
-        (newPage as? ViewerTransitionPage)?.let { ViewerTransitionPage ->
-            if (ViewerTransitionPage.prevChapter == null || ViewerTransitionPage.nextChapter == null) {
-                activity.showMenu()
-            }
-        }
+        (newPage as? ViewerTransitionPage)?.let(::onTransitionPageSelected)
 
         if (previousPage == null) return
 
@@ -1993,6 +1991,14 @@ open class WebGpuViewer(
             animateTurn(direction, fromSpread)
         } else {
             pager.state.invalidate()
+        }
+    }
+
+    private fun onTransitionPageSelected(page: ViewerTransitionPage) {
+        when {
+            page.nextChapter == null -> activity.onCaughtUp()
+            // Before the first issue there's nothing to do but go back
+            page.prevChapter == null -> activity.showMenu()
         }
     }
 

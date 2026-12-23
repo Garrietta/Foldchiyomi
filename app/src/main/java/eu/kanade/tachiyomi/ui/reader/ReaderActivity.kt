@@ -36,27 +36,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.Insets
 import androidx.core.net.toUri
 import androidx.core.transition.doOnEnd
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.transition.platform.MaterialContainerTransform
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.reader.CaughtUp
 import eu.kanade.presentation.reader.DisplayRefreshHost
+import eu.kanade.presentation.reader.FirstReadingModeDialog
 import eu.kanade.presentation.reader.OrientationSelectDialog
 import eu.kanade.presentation.reader.ReaderContentOverlay
-import eu.kanade.presentation.reader.FirstReadingModeDialog
 import eu.kanade.presentation.reader.ReaderPageActionsDialog
 import eu.kanade.presentation.reader.ReaderPageIndicator
 import eu.kanade.presentation.reader.ReadingModeSelectDialog
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
+import eu.kanade.presentation.scene.ComicName
+import eu.kanade.presentation.scene.issueLabel
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.database.models.toDomainChapter
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
@@ -101,6 +108,7 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.util.collectAsState
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
 class ReaderActivity : BaseActivity() {
@@ -274,6 +282,8 @@ class ReaderActivity : BaseActivity() {
                 )
             }
 
+            if (state.isCaughtUp) EndOfComic(state = state)
+
             ContentOverlay(state = state)
 
             AppBars(state = state)
@@ -344,6 +354,38 @@ class ReaderActivity : BaseActivity() {
             }
             null -> {}
         }
+    }
+
+    @Composable
+    private fun EndOfComic(state: ReaderViewModel.State) {
+        val manga = state.manga ?: return
+        val pile by viewModel.pile.collectAsStateWithLifecycle()
+        val theme by readerPreferences.readerTheme.collectAsState()
+        val expected = manga.expectedNextUpdate?.takeIf { it > Clock.System.now() }
+        CaughtUp(
+            name = ComicName.of(manga.title).name,
+            lastIssue = state.currentChapter?.chapter?.toDomainChapter()?.issueLabel().orEmpty(),
+            nextIssue = expected?.let { relativeDateText(it.toEpochMilliseconds()) },
+            pile = pile,
+            isOnDark = ColorUtils.calculateLuminance(readerBackgroundColor(theme)) < 0.5,
+            onRead = { startActivity(newIntent(this, it.mangaId, it.issue.id)) },
+            onLeave = ::finish,
+        )
+    }
+
+    /**
+     * There is only ever one reader, so whatever is opened while it's there arrives here: another comic from the pile,
+     * or a new issue from its notification.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val mangaId = intent.getLongExtra("manga", -1L)
+        val chapterId = intent.getLongExtra("chapter", -1L)
+        val isOpenAlready = mangaId == viewModel.mangaId &&
+            chapterId == viewModel.state.value.currentChapter?.chapter?.id
+        if (mangaId == -1L || chapterId == -1L || isOpenAlready) return
+        finish()
+        startActivity(newIntent(this, mangaId, chapterId))
     }
 
     /**
@@ -747,6 +789,13 @@ class ReaderActivity : BaseActivity() {
      */
     fun toggleMenu() {
         setMenuVisibility(!viewModel.state.value.menuVisible)
+    }
+
+    /**
+     * Called from the viewer when the page after the last issue there is has been turned to.
+     */
+    fun onCaughtUp() {
+        viewModel.setCaughtUp(true)
     }
 
     /**

@@ -42,7 +42,8 @@ class NewIssuesTest {
 
     @Test
     fun `Issues of one comic that came in together are one stack, in reading order`() {
-        val stack = listOf(issue(1, 12, monday), issue(1, 11, monday), issue(1, 10, monday)).days().single().stacks.single()
+        val stack = listOf(issue(1, 12, monday), issue(1, 11, monday), issue(1, 10, monday))
+            .days().single().stacks.single()
 
         stack.issues.map { it.update.chapterName } shouldBe listOf("#10", "#11", "#12")
         stack.isRead shouldBe false

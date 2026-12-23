@@ -241,8 +241,8 @@ private const val LARGEST_CACHE = 512L * 1024 * 1024
 private const val SHARE_OF_FREE_SPACE = 50
 
 /**
- * The maximum number of bytes to keep. A comic page is easily 3 MB, so that 100 MB is one issue: turning back to the last
- * one, or having the next one ready, would mean downloading it again.
+ * The maximum number of bytes to keep. A comic page is easily 3 MB, so that 100 MB is one issue: turning back to the
+ * last one, or having the next one ready, would mean downloading it again.
  */
 internal fun cacheSize(freeSpace: Long): Long {
     return (freeSpace / SHARE_OF_FREE_SPACE).coerceIn(SMALLEST_CACHE, LARGEST_CACHE)

@@ -3,10 +3,15 @@ package eu.kanade.tachiyomi.ui.more
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -22,12 +27,16 @@ import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.presentation.components.spineShadow
+import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.more.MoreScreen
 import eu.kanade.presentation.util.Tab
+import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
+import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import eu.kanade.tachiyomi.ui.stats.StatsScreen
@@ -40,6 +49,7 @@ import kotlinx.coroutines.launch
 import mihon.feature.support.SupportUsScreen
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.LocalFloatingBarSpace
 import tachiyomi.presentation.core.i18n.stringResource
 
 data object MoreTab : Tab {
@@ -62,6 +72,31 @@ data object MoreTab : Tab {
 
     @Composable
     override fun Content() {
+        if (!isTabletUi()) {
+            MorePage(onClickHistory = { HomeScreen.openTab(HomeScreen.Tab.History) })
+            return
+        }
+        Row {
+            Box(
+                modifier = Modifier
+                    .spreadPage()
+                    .spineShadow(atEnd = true),
+            ) {
+                MorePage(onClickHistory = null)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .spineShadow(atEnd = false),
+            ) {
+                CompositionLocalProvider(LocalFloatingBarSpace provides 0.dp) { HistoryTab.HistoryPage() }
+            }
+        }
+    }
+
+    /** @param onClickHistory null when it's on the next page already. */
+    @Composable
+    private fun MorePage(onClickHistory: (suspend () -> Unit)?) {
         val navigator = LocalNavigator.currentOrThrow
         val viewModel = metroViewModel<MoreViewModel>()
         val scope = rememberCoroutineScope()
@@ -72,7 +107,7 @@ data object MoreTab : Tab {
             onDownloadedOnlyChange = { viewModel.downloadedOnly = it },
             incognitoMode = viewModel.incognitoMode,
             onIncognitoModeChange = { viewModel.incognitoMode = it },
-            onClickHistory = { scope.launch { HomeScreen.openTab(HomeScreen.Tab.History) } },
+            onClickHistory = onClickHistory?.let { { scope.launch { it() } } },
             onClickDownloadQueue = { navigator.push(DownloadQueueScreen) },
             onClickCategories = { navigator.push(CategoryScreen()) },
             onClickStats = { navigator.push(StatsScreen()) },

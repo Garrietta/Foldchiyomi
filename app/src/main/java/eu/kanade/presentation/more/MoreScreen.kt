@@ -1,12 +1,11 @@
 package eu.kanade.presentation.more
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.tachiyomi.R
@@ -36,7 +35,7 @@ fun MoreScreen(
     onDownloadedOnlyChange: (Boolean) -> Unit,
     incognitoMode: Boolean,
     onIncognitoModeChange: (Boolean) -> Unit,
-    onClickHistory: () -> Unit,
+    onClickHistory: (() -> Unit)?,
     onClickDownloadQueue: () -> Unit,
     onClickCategories: () -> Unit,
     onClickStats: () -> Unit,
@@ -47,13 +46,12 @@ fun MoreScreen(
 ) {
     val uriHandler = LocalUriHandler.current
 
-    Scaffold { contentPadding ->
+    Scaffold(
+        topBar = { scrollBehavior ->
+            AppBar(title = stringResource(MR.strings.label_more), scrollBehavior = scrollBehavior)
+        },
+    ) { contentPadding ->
         ScrollbarLazyColumn(contentPadding = contentPadding) {
-            item {
-                LogoHeader(
-                    iconPadding = PaddingValues(vertical = 32.dp),
-                )
-            }
             item {
                 SwitchPreferenceWidget(
                     title = stringResource(MR.strings.label_downloaded_only),
@@ -75,12 +73,14 @@ fun MoreScreen(
 
             item { HorizontalDivider() }
 
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_recent_manga),
-                    icon = MaterialSymbols.Rounded.History,
-                    onPreferenceClick = onClickHistory,
-                )
+            if (onClickHistory != null) {
+                item {
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.label_recent_manga),
+                        icon = MaterialSymbols.Rounded.History,
+                        onPreferenceClick = onClickHistory,
+                    )
+                }
             }
             item {
                 val downloadQueueState = downloadQueueStateProvider()

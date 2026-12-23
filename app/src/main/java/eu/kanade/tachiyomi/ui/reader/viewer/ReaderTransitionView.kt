@@ -51,7 +51,8 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
 
     @Composable
     override fun Content() {
-        data?.let {
+        // After the last issue there's something else on this page, laid over it by the activity
+        data?.takeUnless { it.transition is ChapterTransition.Next && it.transition.to == null }?.let {
             TachiyomiTheme {
                 CompositionLocalProvider(
                     LocalTextStyle provides MaterialTheme.typography.bodySmall,

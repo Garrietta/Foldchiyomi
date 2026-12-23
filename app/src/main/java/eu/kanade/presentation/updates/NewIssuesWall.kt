@@ -82,8 +82,8 @@ import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * The rack by the door of a comic shop: everything that came in for the comics in the library, a day to a rack, with its
- * number in the corner of the cover. Blue is for what hasn't been read.
+ * The rack by the door of a comic shop: everything that came in for the comics in the library, a day to a rack, with
+ * its number in the corner of the cover. Blue is for what hasn't been read.
  *
  * @param heldId the issue that is in hand at the moment.
  */

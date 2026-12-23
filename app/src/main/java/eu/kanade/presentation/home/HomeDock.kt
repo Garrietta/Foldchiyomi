@@ -77,8 +77,8 @@ data class DockPlace(
  * The way around the app. On the left are the places there are, and on the right the comics that are being read: from
  * wherever this is on screen, any of those is one slide of the thumb away.
  *
- * It wants the whole of a page, which it leaves alone apart from the dock along the bottom and, for as long as the pile is
- * being looked through, the comics spread out above that.
+ * It wants the whole of a page, which it leaves alone apart from the dock along the bottom and, for as long as the
+ * pile is being looked through, the comics spread out above that.
  *
  * @param isDark whether the page behind it is.
  * @param isVisible false while something else needs the bottom of the page.

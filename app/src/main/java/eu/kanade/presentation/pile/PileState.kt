@@ -19,8 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * The pile while it's being looked through. It is spread out like a hand of cards under the finger, the comic nearest to
- * it is lifted, and letting go opens that one.
+ * The pile while it's being looked through. It is spread out like a hand of cards under the finger, the comic nearest
+ * to it is lifted, and letting go opens that one.
  */
 @Stable
 class PileState internal constructor(
