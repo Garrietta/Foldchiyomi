@@ -165,6 +165,30 @@ if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='read':size(*OPEN);read('open',True);size(*COVER);read('cover',False)
+if MODE=='roomy':
+    def bar():
+        x=ui();m=re.findall(r'<node[^>]*?content-desc="(Library|Stores|New issues|More)[^"]*"[^>]*?selected="(true|false)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+        return {n:(sel=='true',(int(a)+int(c))//2,(int(b)+int(d))//2,int(c)-int(a)) for n,sel,a,b,c,d in m}
+    def at():return [n for n,v in bar().items() if v[0]]
+    def go(n):b=bar();sh(f'input tap {b[n][1]} {b[n][2]}');time.sleep(2.5)
+    def switch(k,name):
+        go('More');tap('Settings',wait=2);tap('Appearance',wait=2.5);shot(f'{k}-{name}-setting')
+        if not find('Recent comics next to the bar'):sh('input swipe 600 1500 600 700 300');time.sleep(1.5);shot(f'{k}-{name}-setting2')
+        tap('Recent comics next to the bar',wait=1.5);shot(f'{k}-{name}-switched');back(1.5)
+        if find('Appearance'):back(2)
+    for k,sz in (('cover',COVER),('open',OPEN)):
+        size(*sz);start(9);shot(f'{k}-r0-with');switch(k,'off')
+        print('PILE after off',k,pile(),flush=True);b=bar();print('BAR',k,b,flush=True);shot(f'{k}-r1-more')
+        for n in('New issues','Stores','Library'):go(n);shot(f'{k}-r2-{n[:3]}');print('AT',n,bar(),flush=True)
+        b=bar();y=b['Library'][2];xs=[b[n][1] for n in('Library','Stores','New issues','More')]
+        me('DOWN',xs[0]-60,y,.4);shot(f'{k}-r3-hold');me('MOVE',xs[1],y,.6);shot(f'{k}-r4-slide');me('MOVE',(xs[1]+xs[2])//2+10,y,.5);me('MOVE',xs[2],y,.6);shot(f'{k}-r5-slide');me('UP',xs[2],y,2)
+        print('SLID to',at(),'want New issues',flush=True);shot(f'{k}-r6-after')
+        b=bar();x=b['New issues'][1]+b['New issues'][3]//2-12;sh(f'input tap {x} {y}');time.sleep(2);print('TAP on the end of the name',at(),flush=True);back(1.5) if not bar() else None
+        b=bar();sh(f'input tap {b["Library"][1]} {y}');time.sleep(2)
+        for f in ('1.3',):
+            sh(f'settings put system font_scale {f}');time.sleep(5);go('New issues');shot(f'{k}-r7-large-type');go('Library');sh('settings put system font_scale 1.0');time.sleep(4)
+        start(6);shot(f'{k}-r8-restarted');print('PILE after restart',pile(),flush=True)
+        switch(k,'on');go('Library');shot(f'{k}-r9-back');print('PILE after on',k,pile(),bar(),flush=True)
 if MODE=='flick':
     def fresh():
         for _ in range(8):

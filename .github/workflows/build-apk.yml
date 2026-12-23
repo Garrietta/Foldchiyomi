@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [flick]
+        mode: [roomy]
     steps:
       - uses: actions/checkout@v4
       - name: Get APK
