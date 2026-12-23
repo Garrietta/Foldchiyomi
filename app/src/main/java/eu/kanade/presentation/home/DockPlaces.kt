@@ -56,6 +56,7 @@ import eu.kanade.presentation.design.Motion
 import eu.kanade.presentation.design.Print
 import eu.kanade.presentation.design.Space
 import eu.kanade.presentation.scene.SceneColors
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -254,7 +255,7 @@ private suspend fun PointerInputScope.slideAlong(
 
     val from = selected()
     val farAbove = -AWAY_ABOVE.toPx()
-    var hasMoved = false
+    var isSlowTap = true
     slide.follow(position, farAbove)
     var chosen: Int? = null
     try {
@@ -263,9 +264,17 @@ private suspend fun PointerInputScope.slideAlong(
             val isUp = change.changedToUp()
             velocity.addPointerInputChange(change)
             change.consume()
-            if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) hasMoved = true
+            val moved = change.position - down.position
+            val millis = change.uptimeMillis - down.uptimeMillis
+            // Any longer and it was to see the name
+            if (moved.getDistance() > viewConfiguration.touchSlop || millis > viewConfiguration.longPressTimeoutMillis) {
+                isSlowTap = false
+            }
             if (isUp) {
-                chosen = slide.chosen(from, velocity.calculateVelocity().x, FLICK_SPEED.toPx())
+                // A flick can be over in so few events that there's little to tell its speed at the end by
+                val overall = moved.x * 1000 / millis.coerceAtLeast(1)
+                val speed = maxOf(velocity.calculateVelocity().x, overall, compareBy { abs(it) })
+                chosen = slide.chosen(from, speed, FLICK_SPEED.toPx())
                 break
             }
             slide.follow(change.position, farAbove)
@@ -273,8 +282,8 @@ private suspend fun PointerInputScope.slideAlong(
     } finally {
         slide.letGo()
     }
-    // Without having moved it was a slow tap, which also counts on the place you're at
-    if (chosen != null && (chosen != from || !hasMoved)) onChoose(chosen)
+    // A tap counts on the place you're at as well
+    if (chosen != null && (chosen != from || isSlowTap)) onChoose(chosen)
 }
 
 private val PlaceHeight = 46.dp
@@ -286,5 +295,5 @@ private val LightMarker = Color(0xFFD6E6F5)
 private val AWAY_ABOVE = 72.dp
 
 /** A second. */
-private val FLICK_SPEED = 400.dp
+private val FLICK_SPEED = 250.dp
 private const val HOLD_MILLIS = 200L
