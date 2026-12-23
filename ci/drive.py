@@ -75,7 +75,7 @@ def tour(k,open_):
     tap('More options',True);shot(f'{k}-03-menu');back()
     m=find('All issues')
     if m:
-        a=list(map(int,m[0]));sh('settings put global animator_duration_scale 1');pr=S.Popen(['adb','shell','screenrecord --time-limit 3 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(.8);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);sh('settings put global animator_duration_scale 0');time.sleep(1)
+        a=list(map(int,m[0]));sh('settings put global animator_duration_scale 1');pr=S.Popen(['adb','shell','screenrecord --time-limit 6 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(2);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);sh('settings put global animator_duration_scale 0');time.sleep(1)
     shot(f'{k}-04-issues');sh('input swipe %d 1500 %d 700 300'%((1900,1900) if open_ else (600,600)));time.sleep(1.5);shot(f'{k}-05-issues-scrolled');back(2);
     if not open_:back(1.5)
     tap('Stores');time.sleep(2);shot(f'{k}-06-stores')
@@ -113,5 +113,20 @@ if MODE=='gemini':
     sh(f'am force-stop {P}');prefs(key%'bad');size(*OPEN);start(10);shot('g-08-bad-key');tap('Settings',wait=3);shot('g-09-settings');sh('input swipe 1800 1500 1800 700 300');time.sleep(1);shot('g-10-settings-down')
     tap('Gemini API key',wait=2);shot('g-11-key')
     json.dump(log,open('out/gemini.json','w'),indent=1,ensure_ascii=False)
+if MODE=='fold':
+    pid=lambda:sh(f'pidof {P}').strip()
+    def folds(name):
+        p=pid()
+        for i in range(8):
+            for s in (COVER,OPEN):
+                sh('wm size %dx%d'%s[:2]);time.sleep([.15,.4,.8,1.5][i%4])
+        time.sleep(3);shot('f-'+name);q=pid();print('FOLD',name,'ok' if p==q and p else 'DIED',p,q,flush=True)
+        if p!=q:start()
+    prefs(key%'test');size(*OPEN);start(16);folds('1-library')
+    tap('Iron Orchard',wait=2);folds('2-held')
+    tap('All issues',wait=3);folds('3-issues');back(2);tap('Stores',wait=3);folds('4-stores')
+    tap('Ink &amp; Staple, .*?',wait=3)
+    if find('Go in'):tap('Go in',wait=4)
+    folds('5-wall');tap('Cactus Kid.*?',wait=3);folds('6-wall-held');tap('New issues',wait=3);folds('7-new')
 print('ALIVE',alive())
 l=sh('logcat -d -t 9000');open(f'out/crash-{MODE}.txt','w').write('\n'.join(q for q in l.split('\n') if re.search('AndroidRuntime|FATAL|foldchiyomi.*(E |Exception)|logcat.*rror',q))[:60000])
