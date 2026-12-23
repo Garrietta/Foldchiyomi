@@ -11,7 +11,6 @@ import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,7 +42,7 @@ import eu.kanade.presentation.category.components.ChangeCategoryDialog
 import eu.kanade.presentation.components.LocalOnSpreadPage
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.components.spineShadow
-import eu.kanade.presentation.components.spreadPageWidth
+import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
 import eu.kanade.presentation.library.components.LibraryContent
@@ -317,7 +316,7 @@ data object LibraryTab : Tab {
         Box {
             Row {
                 if (tabletUi) {
-                    handPage(held, false, Modifier.width(spreadPageWidth()).spineShadow(atEnd = true))
+                    handPage(held, false, Modifier.spreadPage().spineShadow(atEnd = true))
                 }
                 CompositionLocalProvider(
                     LocalOnSpreadPage provides tabletUi,

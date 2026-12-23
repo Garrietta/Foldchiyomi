@@ -6,7 +6,6 @@ import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,7 +28,7 @@ import eu.kanade.presentation.browse.StorePage
 import eu.kanade.presentation.browse.StoreStreet
 import eu.kanade.presentation.browse.StreetSelection
 import eu.kanade.presentation.components.spineShadow
-import eu.kanade.presentation.components.spreadPageWidth
+import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.scene.PaperTheme
 import eu.kanade.presentation.scene.SystemBarIconsEffect
 import eu.kanade.presentation.scene.navigationBarHeight
@@ -93,7 +92,7 @@ data object BrowseTab : Tab {
             Row {
                 if (tabletUi) {
                     val pageModifier = Modifier
-                        .width(spreadPageWidth())
+                        .spreadPage()
                         .spineShadow(atEnd = true)
                     if (selected != null || showVacant) {
                         StorePage(

@@ -36,8 +36,8 @@ private fun loadSceneImage(resources: Resources, @DrawableRes id: Int): ImageBit
 }
 
 /**
- * The width to lay a scene out for. A page has no width at all for a moment while the phone is being folded, and
- * anything scaled to that would have no height either, so that no number of shelves could fill the page.
+ * The width to lay a scene out for. A page can have no width for a moment while the window changes size, and anything
+ * scaled to that would have no height either, so that no number of shelves could fill the page.
  */
 fun Dp.orSceneWidth(): Dp = if (this > 0.dp) this else SceneWidth
 

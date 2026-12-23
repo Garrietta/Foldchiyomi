@@ -1,5 +1,6 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -10,9 +11,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
@@ -20,12 +18,13 @@ import kotlin.math.min
 /** True for a screen laid out on one page of the open phone, with half the width of the window. */
 val LocalOnSpreadPage = compositionLocalOf { false }
 
-/** The width of one page of the open phone, so that two pages meet at the fold. */
-@Composable
-fun spreadPageWidth(): Dp {
-    val containerWidth = LocalWindowInfo.current.containerSize.width
-    return with(LocalDensity.current) { (containerWidth / 2f).toDp() }
-}
+/**
+ * One page of the open phone, so that two pages meet at the fold.
+ *
+ * It's half of the space there is rather than half of the window: the window's size is known a moment later than the
+ * space when the phone is folded, and a page still as wide as before would leave nothing for the other one.
+ */
+fun Modifier.spreadPage(): Modifier = fillMaxWidth(0.5f)
 
 /** The page falling away into the fold, on its inner edge. */
 fun Modifier.spineShadow(atEnd: Boolean): Modifier = drawWithContent {
