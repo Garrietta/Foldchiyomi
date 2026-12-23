@@ -34,6 +34,9 @@ class UiPreferences(
 
     val tabletUiMode: Preference<TabletUiMode> = preferenceStore.getEnum("tablet_ui_mode", TabletUiMode.AUTOMATIC)
 
+    /** Whether the comics that are being read stand next to the bar for getting around. */
+    val showPileInDock: Preference<Boolean> = preferenceStore.getBoolean("pref_show_pile_in_dock", true)
+
     val imagesInDescription: Preference<Boolean> = preferenceStore.getBoolean("pref_render_images_description", true)
 
     companion object {

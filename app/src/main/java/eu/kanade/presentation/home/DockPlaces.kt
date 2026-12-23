@@ -2,6 +2,7 @@ package eu.kanade.presentation.home
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Badge
@@ -43,20 +44,24 @@ import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.design.Corners
 import eu.kanade.presentation.design.Motion
 import eu.kanade.presentation.design.Print
 import eu.kanade.presentation.design.Space
 import eu.kanade.presentation.scene.SceneColors
 import kotlin.math.abs
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -66,9 +71,11 @@ import kotlin.math.roundToInt
  * - Sliding along them, or holding one, takes the marker with the finger. Letting go goes to where it is, and letting
  *   go far above them stays where you were.
  * - A flick goes to the next one along.
+ *
+ * @param isRoomy whether to spread out, which leaves room to say which place this is.
  */
 @Composable
-internal fun DockPlaces(places: List<DockPlace>, isDark: Boolean, showsName: Boolean, modifier: Modifier = Modifier) {
+internal fun DockPlaces(places: List<DockPlace>, isDark: Boolean, isRoomy: Boolean, modifier: Modifier = Modifier) {
     val haptics = LocalHapticFeedback.current
     val slide = remember(haptics) { DockSlide(haptics) }
     val currentPlaces by rememberUpdatedState(places)
@@ -77,14 +84,26 @@ internal fun DockPlaces(places: List<DockPlace>, isDark: Boolean, showsName: Boo
 
     val background by animateColorAsState(if (isDark) DarkDock else LightDock, label = "dock")
     val markerColor by animateColorAsState(if (isDark) DarkMarker else LightMarker, label = "marker")
+    // Larger type needs more of it
+    val named = RoomyPlaceWidth + Space.Medium + with(LocalDensity.current) { NameWidth.toDp() }
+    val width by animateDpAsState(
+        targetValue = if (isRoomy) RoomyPlaceWidth * (places.size - 1) + named else PlaceWidth * places.size,
+        animationSpec = Motion.pickUp(),
+        label = "dockWidth",
+    )
+    val underFinger = with(LocalDensity.current) { PlaceWidth.toPx() }
     val marker = slide.spans[lit]?.let { place ->
         Marker(
             // Under the finger while there is one, and around its place otherwise
             center = animateFloatAsState(slide.finger ?: place.center.x, Motion.pickUp(), label = "markerCenter"),
-            width = animateFloatAsState(place.width, Motion.pickUp(), label = "markerWidth"),
+            width = animateFloatAsState(
+                targetValue = if (slide.finger == null) place.width else min(place.width, underFinger),
+                animationSpec = Motion.pickUp(),
+                label = "markerWidth",
+            ),
         )
     }
-    Box(modifier = modifier) {
+    Box(modifier = if (isRoomy) modifier.padding(horizontal = Space.Edge) else modifier) {
         Surface(
             shape = Corners.Button,
             color = background,
@@ -93,6 +112,7 @@ internal fun DockPlaces(places: List<DockPlace>, isDark: Boolean, showsName: Boo
             Row(
                 modifier = Modifier
                     .padding(Space.Small)
+                    .width(width)
                     .drawBehind {
                         if (marker == null) return@drawBehind
                         val width = marker.width.value
@@ -111,12 +131,20 @@ internal fun DockPlaces(places: List<DockPlace>, isDark: Boolean, showsName: Boo
                     .selectableGroup(),
             ) {
                 places.forEachIndexed { index, place ->
+                    val showsName = isRoomy && place.isSelected
+                    val share by animateFloatAsState(
+                        targetValue = if (showsName) named / RoomyPlaceWidth else 1f,
+                        animationSpec = Motion.pickUp(),
+                        label = "placeShare",
+                    )
                     Place(
                         place = place,
                         isLit = index == lit,
                         isDark = isDark,
-                        showsName = showsName && place.isSelected,
-                        modifier = Modifier.onPlaced { slide.spans[index] = it.boundsInParent() },
+                        showsName = showsName,
+                        modifier = Modifier
+                            .weight(share)
+                            .onPlaced { slide.spans[index] = it.boundsInParent() },
                     )
                 }
             }
@@ -181,7 +209,6 @@ private fun Place(
     Row(
         modifier = modifier
             .height(PlaceHeight)
-            .widthIn(min = PlaceWidth)
             .clip(Corners.Button)
             .selectable(selected = place.isSelected, role = Role.Tab, onClick = place.onClick)
             .semantics { contentDescription = listOfNotNull(place.label, place.badgeDescription).joinToString() }
@@ -221,6 +248,7 @@ private fun Place(
                 color = foreground,
                 style = Print.Detail,
                 fontWeight = FontWeight.SemiBold,
+                overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -287,6 +315,11 @@ private suspend fun PointerInputScope.slideAlong(
 
 private val PlaceHeight = 46.dp
 private val PlaceWidth = 50.dp
+
+private val RoomyPlaceWidth = 68.dp
+
+/** Enough for the longest of them in English. Longer ones are cut off. */
+private val NameWidth = 80.sp
 private val DarkDock = Color(0xF526282D)
 private val LightDock = Color(0xF7FFFFFF)
 private val DarkMarker = Color(0xFF3F5F80)

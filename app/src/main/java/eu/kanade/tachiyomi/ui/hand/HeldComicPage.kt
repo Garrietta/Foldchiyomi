@@ -79,6 +79,7 @@ fun HeldComicPage(
     val onDark = ledge == Ledge.Bookcase
     val canTrack by viewModel.canTrack.collectAsStateWithLifecycle()
     val onPile by viewModel.onPile.collectAsStateWithLifecycle()
+    val showsPile by viewModel.showsPile.collectAsStateWithLifecycle()
 
     HandPage(
         ledge = ledge,
@@ -151,7 +152,7 @@ fun HeldComicPage(
                         ) { viewModel.markAll(manga, read = false) },
                     )
                 }
-                if (manga.id in onPile) {
+                if (showsPile && manga.id in onPile) {
                     add(
                         HandMenuItem(
                             stringResource(MR.strings.pile_take_off),

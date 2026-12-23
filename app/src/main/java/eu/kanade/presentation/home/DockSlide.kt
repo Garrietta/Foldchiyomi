@@ -17,7 +17,7 @@ internal class DockSlide(private val haptics: HapticFeedback) {
     /** Where each place is on the bar. */
     val spans = mutableStateMapOf<Int, Rect>()
 
-    /** How far along the bar the finger is, no further than the outermost places. Null while there isn't one. */
+    /** How far along the bar the finger is, no further than the marker can go. Null while there isn't one. */
     var finger: Float? by mutableStateOf(null)
         private set
 
@@ -40,7 +40,11 @@ internal class DockSlide(private val haptics: HapticFeedback) {
         passed += nearest
         finger = when (nearest) {
             null -> null
-            else -> position.x.coerceIn(spans.values.minOf { it.center.x }, spans.values.maxOf { it.center.x })
+            else -> {
+                // The marker is about as wide as the narrowest place
+                val margin = spans.values.minOf { it.width } / 2f
+                position.x.coerceIn(spans.values.minOf { it.left } + margin, spans.values.maxOf { it.right } - margin)
+            }
         }
     }
 
@@ -68,5 +72,8 @@ internal class DockSlide(private val haptics: HapticFeedback) {
         passed.clear()
     }
 
-    private fun nearest(x: Float): Int? = spans.entries.minByOrNull { (_, span) -> abs(span.center.x - x) }?.key
+    /** They aren't all as wide, so it goes by where they end and not by their middle. */
+    private fun nearest(x: Float): Int? {
+        return spans.entries.minByOrNull { (_, span) -> abs(x - x.coerceIn(span.left, span.right)) }?.key
+    }
 }

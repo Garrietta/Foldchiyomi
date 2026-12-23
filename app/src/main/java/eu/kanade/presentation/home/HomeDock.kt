@@ -60,6 +60,7 @@ data class DockPlace(
  * It wants the whole of a page, which it leaves alone apart from the dock along the bottom and, for as long as the
  * pile is being looked through, the comics spread out above that.
  *
+ * @param comics null while it isn't known yet what's being read.
  * @param isDark whether the page behind it is.
  * @param isVisible false while something else needs the bottom of the page.
  * @param explainsPile whether to say what can be done with the pile.
@@ -67,7 +68,7 @@ data class DockPlace(
 @Composable
 fun HomeDock(
     places: List<DockPlace>,
-    comics: List<PileComic>,
+    comics: List<PileComic>?,
     onRead: (PileComic) -> Unit,
     isDark: Boolean,
     modifier: Modifier = Modifier,
@@ -76,16 +77,17 @@ fun HomeDock(
     onExplained: () -> Unit = {},
     pileState: PileState = rememberPileState(),
 ) {
+    val pile = comics.orEmpty()
     LaunchedEffect(isVisible) { if (!isVisible) pileState.close() }
-    LaunchedEffect(explainsPile, pileState.isOpen, comics.size) {
-        if (!explainsPile || comics.size < 2) return@LaunchedEffect
+    LaunchedEffect(explainsPile, pileState.isOpen, pile.size) {
+        if (!explainsPile || pile.size < 2) return@LaunchedEffect
         // Whoever has found out doesn't need to be told
         if (!pileState.isOpen) delay(EXPLAINED_FOR)
         onExplained()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        PileBackdrop(comics = comics, state = pileState, onRead = onRead)
+        PileBackdrop(comics = pile, state = pileState, onRead = onRead)
         AnimatedVisibility(
             visible = isVisible,
             modifier = Modifier
@@ -99,7 +101,7 @@ fun HomeDock(
         ) {
             Column(horizontalAlignment = Alignment.End) {
                 AnimatedVisibility(
-                    visible = explainsPile && comics.size > 1 && !pileState.isOpen,
+                    visible = explainsPile && pile.size > 1 && !pileState.isOpen,
                     enter = fadeIn(Motion.fade()),
                     exit = fadeOut(Motion.fade()),
                 ) {
@@ -109,13 +111,13 @@ fun HomeDock(
                     horizontalArrangement = Arrangement.spacedBy(Space.Medium),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    // With nothing next to them there's room to say where you are
-                    DockPlaces(places = places, isDark = isDark, showsName = comics.isEmpty())
-                    PileInDock(comics = comics, state = pileState, onRead = onRead)
+                    // With nothing next to them they have the room to themselves
+                    DockPlaces(places = places, isDark = isDark, isRoomy = comics?.isEmpty() == true)
+                    PileInDock(comics = pile, state = pileState, onRead = onRead)
                 }
             }
         }
-        if (isVisible) SpreadPile(comics = comics, state = pileState)
+        if (isVisible) SpreadPile(comics = pile, state = pileState)
     }
 }
 

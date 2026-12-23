@@ -10,6 +10,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import eu.kanade.domain.chapter.interactor.SetReadStatus
 import eu.kanade.domain.manga.model.toSManga
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.scene.ComicName
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -56,6 +57,7 @@ class HeldComicViewModel(
     private val getIssueToRead: GetIssueToRead,
     private val getNextChapters: GetNextChapters,
     private val readingPile: ReadingPile,
+    uiPreferences: UiPreferences,
     private val setReadStatus: SetReadStatus,
     private val updateMangaFromRemote: UpdateMangaFromRemote,
     private val sourceManager: SourceManager,
@@ -85,7 +87,10 @@ class HeldComicViewModel(
         .map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), false)
 
-    /** Which comics are being read, and so can be taken off that pile. */
+    /** Whether there's a pile to be seen, and so to take anything off. */
+    val showsPile: StateFlow<Boolean> = uiPreferences.showPileInDock.stateIn(viewModelScope)
+
+    /** Which comics are being read. */
     val onPile: StateFlow<Set<Long>> = readingPile.comics
         .map { comics -> comics.mapTo(mutableSetOf()) { it.mangaId } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), emptySet())

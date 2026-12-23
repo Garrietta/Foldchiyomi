@@ -75,6 +75,23 @@ class DockSlideTest {
     }
 
     @Test
+    fun `a place that's wider than the others is lit all along it`() {
+        slide.spans[0] = Rect(0f, 0f, 60f, 46f)
+        slide.spans[1] = Rect(60f, 0f, 200f, 46f)
+        slide.spans[2] = Rect(200f, 0f, 260f, 46f)
+        slide.spans[3] = Rect(260f, 0f, 320f, 46f)
+        follow(65f)
+        slide.lit shouldBe 1
+        follow(195f)
+        slide.lit shouldBe 1
+        slide.chosen(from = 1, speed = 900f, flick = 400f) shouldBe 2
+        follow(205f)
+        slide.lit shouldBe 2
+        follow(5f)
+        slide.finger shouldBe 30f
+    }
+
+    @Test
     fun `nothing is lit after letting go`() {
         follow(110f)
         slide.letGo()

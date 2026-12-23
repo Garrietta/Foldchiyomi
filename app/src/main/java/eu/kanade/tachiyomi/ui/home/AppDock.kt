@@ -16,6 +16,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.home.DockPlace
 import eu.kanade.presentation.home.HomeDock
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -52,12 +55,16 @@ enum class HomePlace(internal val labelRes: StringResource) {
 @ContributesIntoMap(AppScope::class, binding = binding<ViewModel>())
 class AppDockViewModel(
     private val readingPile: ReadingPile,
+    uiPreferences: UiPreferences,
     libraryPreferences: LibraryPreferences,
     sourcePreferences: SourcePreferences,
     updateChecker: AppUpdateChecker,
 ) : ViewModel() {
 
-    val comics: StateFlow<List<PileComic>> = readingPile.comics.whileSeen(emptyList())
+    /** What stands next to the places. Null until that's known. */
+    val comics: StateFlow<List<PileComic>?> = uiPreferences.showPileInDock.changes()
+        .flatMapLatest { isShown -> if (isShown) readingPile.comics else flowOf(emptyList()) }
+        .whileSeen(if (uiPreferences.showPileInDock.get()) null else emptyList())
 
     val explainsPile: StateFlow<Boolean> = readingPile.hasBeenExplained.changes().map { !it }.whileSeen(false)
 

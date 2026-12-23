@@ -116,6 +116,11 @@ object SettingsAppearanceScreen : SearchableSettings {
                     title = stringResource(MR.strings.pref_app_language),
                     onClick = { navigator.push(AppLanguageScreen()) },
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showPileInDock,
+                    title = stringResource(MR.strings.pref_show_pile_in_dock),
+                    subtitle = stringResource(MR.strings.pref_show_pile_in_dock_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.tabletUiMode,
                     entries = TabletUiMode.entries
