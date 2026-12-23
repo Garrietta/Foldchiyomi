@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.components.ChapterNavigatorType
+import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import tachiyomi.presentation.core.components.material.padding
@@ -75,7 +76,10 @@ fun ReaderAppBars(
     onClickCropBorder: () -> Unit,
     onClickSettings: () -> Unit,
     onClickShiftSpread: (() -> Unit)? = null,
+    bubbleZoomEnabled: Boolean = false,
+    onClickBubbleZoom: (() -> Unit)? = null,
 ) {
+    val tabletUi = isTabletUi()
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
@@ -147,7 +151,17 @@ fun ReaderAppBars(
             enter = slideInVertically(readerBarsSlideAnimationSpec) { it } + fadeIn(readerBarsFadeAnimationSpec),
             exit = slideOutVertically(readerBarsSlideAnimationSpec) { it } + fadeOut(readerBarsFadeAnimationSpec),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+            Column(
+                // One block on the open phone; on the cover screen the slider floats above the bar
+                modifier = if (tabletUi) {
+                    Modifier
+                        .background(backgroundColor)
+                        .padding(top = MaterialTheme.padding.small)
+                } else {
+                    Modifier
+                },
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            ) {
                 if (chapterNavigatorType.isHorizontal()) {
                     ChapterNavigator(
                         type = chapterNavigatorType,
@@ -164,7 +178,7 @@ fun ReaderAppBars(
                 ReaderBottomBar(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(backgroundColor)
+                        .then(if (tabletUi) Modifier else Modifier.background(backgroundColor))
                         .padding(horizontal = MaterialTheme.padding.small)
                         .windowInsetsPadding(WindowInsets.navigationBars),
                     readingMode = readingMode,
@@ -175,6 +189,9 @@ fun ReaderAppBars(
                     onClickCropBorder = onClickCropBorder,
                     onClickSettings = onClickSettings,
                     onClickShiftSpread = onClickShiftSpread,
+                    bubbleZoomEnabled = bubbleZoomEnabled,
+                    onClickBubbleZoom = onClickBubbleZoom,
+                    splitAtFold = tabletUi,
                 )
             }
         }

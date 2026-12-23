@@ -3,10 +3,14 @@ package eu.kanade.tachiyomi.ui.updates
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -15,10 +19,12 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.components.spreadPageWidth
 import eu.kanade.presentation.updates.UpdateScreen
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
 import eu.kanade.presentation.util.Tab
+import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -27,7 +33,9 @@ import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.updates.UpdatesViewModel.Event
 import kotlinx.coroutines.flow.collectLatest
+import mihon.feature.upcoming.UpcomingPage
 import mihon.feature.upcoming.UpcomingScreen
+import mihon.feature.upcoming.UpcomingViewModel
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -58,27 +66,42 @@ data object UpdatesTab : Tab {
         val settingsViewModel = metroViewModel<UpdatesSettingsViewModel>()
         val state by viewModel.state.collectAsStateWithLifecycle()
 
-        UpdateScreen(
-            state = state,
-            snackbarHostState = viewModel.snackbarHostState,
-            lastUpdated = viewModel.lastUpdated,
-            onClickCover = { item -> navigator.push(MangaScreen(item.update.mangaId)) },
-            onSelectAll = viewModel::toggleAllSelection,
-            onInvertSelection = viewModel::invertSelection,
-            onUpdateLibrary = viewModel::updateLibrary,
-            onDownloadChapter = viewModel::downloadChapters,
-            onMultiBookmarkClicked = viewModel::bookmarkUpdates,
-            onMultiMarkAsReadClicked = viewModel::markUpdatesRead,
-            onMultiDeleteClicked = viewModel::showConfirmDeleteChapters,
-            onUpdateSelected = viewModel::toggleSelection,
-            onOpenChapter = {
-                val intent = ReaderActivity.newIntent(context, it.update.mangaId, it.update.chapterId)
-                context.startActivity(intent)
-            },
-            onCalendarClicked = { navigator.push(UpcomingScreen()) },
-            onFilterClicked = viewModel::showFilterDialog,
-            hasActiveFilters = state.hasActiveFilters,
-        )
+        val tabletUi = isTabletUi()
+
+        Row {
+            Box(modifier = if (tabletUi) Modifier.width(spreadPageWidth()) else Modifier.weight(1f)) {
+                UpdateScreen(
+                    state = state,
+                    snackbarHostState = viewModel.snackbarHostState,
+                    lastUpdated = viewModel.lastUpdated,
+                    onClickCover = { item -> navigator.push(MangaScreen(item.update.mangaId)) },
+                    onSelectAll = viewModel::toggleAllSelection,
+                    onInvertSelection = viewModel::invertSelection,
+                    onUpdateLibrary = viewModel::updateLibrary,
+                    onDownloadChapter = viewModel::downloadChapters,
+                    onMultiBookmarkClicked = viewModel::bookmarkUpdates,
+                    onMultiMarkAsReadClicked = viewModel::markUpdatesRead,
+                    onMultiDeleteClicked = viewModel::showConfirmDeleteChapters,
+                    onUpdateSelected = viewModel::toggleSelection,
+                    onOpenChapter = {
+                        val intent = ReaderActivity.newIntent(context, it.update.mangaId, it.update.chapterId)
+                        context.startActivity(intent)
+                    },
+                    onCalendarClicked = { navigator.push(UpcomingScreen()) },
+                    onFilterClicked = viewModel::showFilterDialog,
+                    hasActiveFilters = state.hasActiveFilters,
+                )
+            }
+            if (tabletUi) {
+                val upcomingViewModel = metroViewModel<UpcomingViewModel>()
+                val upcomingState by upcomingViewModel.state.collectAsStateWithLifecycle()
+                UpcomingPage(
+                    items = upcomingState.items,
+                    onClickUpcoming = { navigator.push(MangaScreen(it.id)) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
 
         val onDismissDialog = { viewModel.setDialog(null) }
         when (val dialog = state.dialog) {

@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
+import eu.kanade.presentation.components.LocalOnSpreadPage
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -66,13 +67,19 @@ fun LibraryPager(
         }
 
         val displayMode by getDisplayMode(page)
-        val columns by if (displayMode != LibraryDisplayMode.List) {
+        val preferredColumns by if (displayMode != LibraryDisplayMode.List) {
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
             remember(isLandscape) { getColumnsForOrientation(isLandscape) }
         } else {
             remember { mutableIntStateOf(0) }
+        }
+        // The setting counts columns across the whole screen; a page of the spread is half of it.
+        val columns = if (LocalOnSpreadPage.current && preferredColumns > 1) {
+            (preferredColumns / 2).coerceAtLeast(2)
+        } else {
+            preferredColumns
         }
 
         val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }

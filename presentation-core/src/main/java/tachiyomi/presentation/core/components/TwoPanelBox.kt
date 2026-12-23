@@ -28,7 +28,7 @@ fun TwoPanelBox(
     val endPadding = padding.calculateEndPadding(direction)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val width = maxWidth - startPadding - endPadding
-        val firstWidth = (width / 2).coerceAtMost(450.dp)
+        val firstWidth = (width / 2).coerceAtMost(600.dp)
         val secondWidth = width - firstWidth
         Box(
             modifier = Modifier

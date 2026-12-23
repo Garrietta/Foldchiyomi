@@ -467,6 +467,7 @@ class ReaderActivity : BaseActivity() {
         val cropBorderWebtoon by readerPreferences.cropBordersWebtoon.collectAsState()
         val isPagerType = ReadingMode.isPagerType(viewModel.getMangaReadingMode())
         val cropEnabled = if (isPagerType) cropBorderPaged else cropBorderWebtoon
+        val bubbleZoom by readerPreferences.bubbleZoom.collectAsState()
 
         val verticalNavigatorModes by readerPreferences.verticalNavigator.collectAsState()
         val verticalNavigator = verticalNavigatorModes.contains(
@@ -537,6 +538,16 @@ class ReaderActivity : BaseActivity() {
                     menuToggleToast?.cancel()
                     menuToggleToast = toast(if (shifted) MR.strings.spread_shifted else MR.strings.spread_unshifted)
                 }
+            },
+            bubbleZoomEnabled = bubbleZoom,
+            onClickBubbleZoom = if (state.viewer is WebGpuViewer) {
+                {
+                    readerPreferences.bubbleZoom.set(!bubbleZoom)
+                    menuToggleToast?.cancel()
+                    menuToggleToast = toast(if (bubbleZoom) MR.strings.off else MR.strings.on)
+                }
+            } else {
+                null
             },
         )
     }

@@ -62,11 +62,11 @@ class ReaderPreferences(
 
     val defaultReadingMode: Preference<Int> = preferenceStore.getInt(
         "pref_default_reading_mode_key",
-        ReadingMode.RIGHT_TO_LEFT.flagValue,
+        ReadingMode.LEFT_TO_RIGHT.flagValue,
     )
 
     /** Ask for a reading mode the first time a series without one of its own is opened. */
-    val askReadingMode: Preference<Boolean> = preferenceStore.getBoolean("ask_reading_mode", true)
+    val askReadingMode: Preference<Boolean> = preferenceStore.getBoolean("ask_reading_mode", false)
 
     val defaultOrientationType: Preference<Int> = preferenceStore.getInt(
         "pref_default_orientation_type_key",

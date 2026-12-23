@@ -58,7 +58,7 @@ Turn on **Settings → Reader → Cover on the cover screen** and, while the pho
 
 ## The icon
 
-An open book of panels, and a speech bubble saying 折 (*ori*), "to fold": the fold of the phone, and the fold of the page. The icon was designed by a reader from the community, who offered it after trying the app.
+An open spread of comic panels, the bottom corner of the page turning.
 
 ## Everything else is Mihon
 

@@ -4,6 +4,14 @@ All notable changes to Foldchiyomi are documented here. For the changes it inher
 
 ## [v1.8.2] - Unreleased
 
+### Changed
+- **The app is laid out as a spread.** On the open phone, Library shows what you're reading on the left page and the shelf on the right; Updates shows what's new beside what's expected; a series has its details on the left and its issues on the right. The pages meet at the fold.
+- **Tabs moved to the outer edge** of the open phone, under the thumb. On the cover screen they run along the bottom, below a strip to resume reading.
+- **The reader's buttons are split into two groups**, one for each thumb, with labels and a switch for bubble zoom.
+- **Neutral colours with one blue.** The default theme no longer follows the wallpaper; pick Dynamic in Settings → Appearance for that.
+- **Made for comics:** left to right is the default, the reader no longer asks for a direction, and chapters are called issues. The settings for both are still there.
+- **New icon:** an open spread of comic panels with the page turning.
+
 ### Fixed
 - **The cover on the cover screen crashed the reader** when the phone took the outer screen back and offered it again, as around the notification shade or an app switch: the new window sometimes came before its display. It is now tried again a moment later instead.
 
