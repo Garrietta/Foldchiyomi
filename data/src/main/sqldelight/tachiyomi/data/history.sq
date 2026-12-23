@@ -46,6 +46,19 @@ ON CONFLICT(chapter_id) DO UPDATE SET
     read_at = excluded.read_at,
     read_duration = read_duration + excluded.read_duration;
 
+-- The issue each comic in the library was left at, last read first, for comics that have something left to read
+getReadingPile:
+SELECT history.manga_id, history.chapter_id, history.read_at
+FROM history
+JOIN manga
+ON manga.id = history.manga_id
+WHERE history.read_at > 0
+AND manga.user_favorite_at IS NOT NULL
+AND history.read_at = (SELECT max(newer.read_at) FROM history AS newer WHERE newer.manga_id = history.manga_id)
+AND EXISTS (SELECT 1 FROM chapter WHERE chapter.manga_id = history.manga_id AND chapter.user_read = 0)
+ORDER BY history.read_at DESC
+LIMIT :limit;
+
 getReadDuration:
 SELECT coalesce(sum(read_duration), 0)
 FROM history;

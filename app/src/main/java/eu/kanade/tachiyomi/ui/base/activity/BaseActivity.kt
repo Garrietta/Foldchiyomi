@@ -15,9 +15,15 @@ open class BaseActivity :
     SecureActivityDelegate by SecureActivityDelegateImpl(),
     ThemingDelegate by ThemingDelegateImpl() {
 
+    /** True for an activity that stays open while the phone is folded, and so finds out for itself how large it is. */
+    protected open val staysOpenThroughFold: Boolean
+        get() = false
+
     override fun attachBaseContext(newBase: Context) {
         val uiPreferences = newBase.appGraph.uiPreferences
-        super.attachBaseContext(newBase.prepareTabletUiContext(uiPreferences))
+        super.attachBaseContext(
+            if (staysOpenThroughFold) newBase else newBase.prepareTabletUiContext(uiPreferences),
+        )
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

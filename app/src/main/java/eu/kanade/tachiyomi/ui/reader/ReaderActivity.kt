@@ -359,6 +359,7 @@ class ReaderActivity : BaseActivity() {
 
     override fun onPause() {
         lifecycleScope.launchNonCancellable {
+            viewModel.saveProgress()
             viewModel.updateHistory()
         }
         super.onPause()

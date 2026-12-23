@@ -10,10 +10,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -72,17 +73,18 @@ class GeminiLibrarySorter(
     fun start() {
         if (!hasStarted.compareAndSet(false, true)) return
         scope.launch {
-            combine(
-                preferences.isActiveAsFlow().distinctUntilChanged(),
-                getLibraryManga.subscribe()
-                    .map { library -> library.mapTo(mutableSetOf()) { it.id } }
-                    .distinctUntilChanged(),
-                ::Pair,
-            )
+            preferences.isActiveAsFlow()
+                .distinctUntilChanged()
+                .flatMapLatest { isActive ->
+                    // Only the ids: this goes on for as long as the app runs, and following the library itself would
+                    // have all of it read again for every page that is turned
+                    if (isActive) mangaRepository.getFavoriteIdsAsFlow().map { it.toSet() } else emptyFlow()
+                }
+                .distinctUntilChanged()
                 // Comics tend to be added a few at a time
                 .debounce(SETTLE_TIME)
                 .conflate()
-                .collect { (isActive, ids) -> if (isActive) catchUp(ids) }
+                .collect(::catchUp)
         }
     }
 

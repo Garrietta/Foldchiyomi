@@ -113,7 +113,11 @@ private object SpineArtStore {
         val bitmap = loadCover(context, cover, COVER_WIDTH, forScreen = false) ?: return null
         return withContext(Dispatchers.Default) {
             val color = mainColor(bitmap) ?: plainColors.first()
-            colors(context).edit { putInt(cover.mangaId.toString(), color.toArgb()) }
+            val known = colors(context)
+            // The whole file is written every time, so not for a colour that's in there already
+            if (known.getInt(cover.mangaId.toString(), 0) != color.toArgb()) {
+                known.edit { putInt(cover.mangaId.toString(), color.toArgb()) }
+            }
             SpineArt(color, bitmap.asImageBitmap()).also { arts.put(key, it) }
         }
     }

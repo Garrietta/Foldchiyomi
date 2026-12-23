@@ -11,12 +11,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.PriorityBlockingQueue
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -41,20 +40,23 @@ internal class HttpPageLoader(
 
     private val preloadSize = 4
 
+    /** Pages that are being loaded. The same page can be queued twice, as the current one and as the one after that. */
+    private val loading = ConcurrentHashMap.newKeySet<ReaderPage>()
+
     init {
-        scope.launchIO {
-            flow {
+        // So that a slow page doesn't hold up the one after it
+        repeat(PAGES_AT_ONCE) {
+            scope.launchIO {
                 while (true) {
-                    emit(runInterruptible { queue.take() })
+                    val next = runInterruptible { queue.take() }
+                    if (next.page.status != Page.State.Queue || !loading.add(next.page)) continue
+                    try {
+                        internalLoadPage(page = next.page, force = next.priority == PriorityPage.RETRY)
+                    } finally {
+                        loading.remove(next.page)
+                    }
                 }
             }
-                .filter { it.page.status == Page.State.Queue }
-                .collect {
-                    internalLoadPage(
-                        page = it.page,
-                        force = it.priority == PriorityPage.RETRY,
-                    )
-                }
         }
     }
 
@@ -206,6 +208,8 @@ internal class HttpPageLoader(
         }
     }
 }
+
+private const val PAGES_AT_ONCE = 2
 
 /**
  * Data class used to keep ordering of pages in order to maintain priority.

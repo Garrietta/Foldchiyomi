@@ -20,19 +20,24 @@ fun Configuration.isTabletUi(): Boolean {
     return smallestScreenWidthDp >= TABLET_UI_REQUIRED_SCREEN_WIDTH_DP
 }
 
-// TODO: move the logic to `isTabletUi()` when main activity is rewritten in Compose
+/** Whether there's room for two pages next to each other, or the user has asked for them. */
+fun Configuration.hasTwoPages(mode: TabletUiMode): Boolean = when (mode) {
+    TabletUiMode.AUTOMATIC -> smallestScreenWidthDp >= when (orientation) {
+        Configuration.ORIENTATION_PORTRAIT -> TABLET_UI_MIN_SCREEN_WIDTH_PORTRAIT_DP
+        else -> TABLET_UI_MIN_SCREEN_WIDTH_LANDSCAPE_DP
+    }
+    TabletUiMode.ALWAYS -> true
+    TabletUiMode.LANDSCAPE -> orientation == Configuration.ORIENTATION_LANDSCAPE
+    TabletUiMode.NEVER -> false
+}
+
+/**
+ * For activities that go by their resources, which are started again whenever the phone is folded. The configuration
+ * this gives them never changes, so one that stays open through a fold can't use it.
+ */
 fun Context.prepareTabletUiContext(uiPreferences: UiPreferences): Context {
     val configuration = resources.configuration
-    val expected = when (uiPreferences.tabletUiMode.get()) {
-        TabletUiMode.AUTOMATIC ->
-            configuration.smallestScreenWidthDp >= when (configuration.orientation) {
-                Configuration.ORIENTATION_PORTRAIT -> TABLET_UI_MIN_SCREEN_WIDTH_PORTRAIT_DP
-                else -> TABLET_UI_MIN_SCREEN_WIDTH_LANDSCAPE_DP
-            }
-        TabletUiMode.ALWAYS -> true
-        TabletUiMode.LANDSCAPE -> configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        TabletUiMode.NEVER -> false
-    }
+    val expected = configuration.hasTwoPages(uiPreferences.tabletUiMode.get())
     if (configuration.isTabletUi() != expected) {
         val overrideConf = Configuration()
         overrideConf.setTo(configuration)

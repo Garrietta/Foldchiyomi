@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.R
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -30,9 +31,16 @@ fun rememberSceneImage(@DrawableRes id: Int): ImageBitmap {
     return remember(id, resources) { loadSceneImage(resources, id) }
 }
 
-private fun loadSceneImage(resources: Resources, @DrawableRes id: Int): ImageBitmap {
-    return sceneImages.get(id)
+// One at a time, so that a page that needs a picture that's being decoded waits for it instead of decoding it as well
+private fun loadSceneImage(resources: Resources, @DrawableRes id: Int): ImageBitmap = synchronized(sceneImages) {
+    sceneImages.get(id)
         ?: ImageBitmap.imageResource(resources, id).also { sceneImages.put(id, it) }
+}
+
+/** Decodes what the first page of the app is drawn with. To be called off the main thread, as early as possible. */
+fun preloadFirstScene(resources: Resources) {
+    loadSceneImage(resources, R.drawable.scene_shelf)
+    loadSceneImage(resources, R.drawable.scene_shelf_ledge)
 }
 
 /**

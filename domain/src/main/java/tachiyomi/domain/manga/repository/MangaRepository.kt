@@ -20,6 +20,9 @@ interface MangaRepository {
 
     suspend fun getFavorites(): List<Manga>
 
+    /** For following what is in the library without also following every issue of it. */
+    fun getFavoriteIdsAsFlow(): Flow<List<Long>>
+
     suspend fun getReadMangaNotInLibrary(): List<Manga>
 
     suspend fun getLibraryManga(): List<LibraryManga>

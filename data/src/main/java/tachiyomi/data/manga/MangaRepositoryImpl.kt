@@ -65,6 +65,12 @@ class MangaRepositoryImpl(
             .awaitAsList()
     }
 
+    override fun getFavoriteIdsAsFlow(): Flow<List<Long>> {
+        return database.mangaQueries
+            .getFavoriteIds()
+            .subscribeToList()
+    }
+
     override suspend fun getReadMangaNotInLibrary(): List<Manga> {
         return database.mangaQueries
             .getReadMangaNotInLibrary(MangaMapper::mapManga)

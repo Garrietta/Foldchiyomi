@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.ui.manga.notes
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -33,7 +33,7 @@ class MangaNotesScreen(
         val navigator = LocalNavigator.currentOrThrow
 
         val viewModel = assistedMetroViewModel<Model, Model.Factory> { create(manga = manga) }
-        val state by viewModel.state.collectAsState()
+        val state by viewModel.state.collectAsStateWithLifecycle()
 
         MangaNotesScreen(
             state = state,

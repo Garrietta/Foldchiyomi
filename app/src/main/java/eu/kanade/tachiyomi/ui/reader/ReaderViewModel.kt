@@ -55,7 +55,6 @@ import eu.kanade.tachiyomi.util.lang.byteSize
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -145,7 +144,8 @@ class ReaderViewModel(
 
     val hasValidArgs = mangaId != -1L && initialChapterId != -1L
 
-    private val eventChannel = Channel<Event>()
+    // Buffered: without room to wait in, an event sent while the last one is still being handled is lost
+    private val eventChannel = Channel<Event>(Channel.BUFFERED)
     val eventFlow = eventChannel.receiveAsFlow()
 
     /**
@@ -278,6 +278,17 @@ class ReaderViewModel(
     }
 
     private var incognitoMode: Boolean = false
+
+    private val progressSaver = ProgressSaver(viewModelScope) { progress ->
+        withIOContext {
+            updateChapter.await(
+                ChapterUpdate(progress.chapterId) {
+                    read = progress.isRead
+                    lastPageRead = progress.page.toLong()
+                },
+            )
+        }
+    }
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading.get()
 
     init {
@@ -302,6 +313,8 @@ class ReaderViewModel(
     }
 
     override fun onCleared() {
+        // The scope that it usually saves in is gone by now
+        launchIO { progressSaver.flush() }
         val currentChapters = state.value.viewerChapters
         if (currentChapters != null) {
             currentChapters.unref()
@@ -495,9 +508,7 @@ class ReaderViewModel(
         val pages = selectedChapter.pages ?: return
 
         // Save last page read and mark as read if needed
-        viewModelScope.launchNonCancellable {
-            updateChapterProgress(selectedChapter, page)
-        }
+        updateChapterProgress(selectedChapter, page)
 
         if (selectedChapter != getCurrentChapter()) {
             logcat { "Setting ${selectedChapter.chapter.url} as active" }
@@ -578,9 +589,9 @@ class ReaderViewModel(
 
     /**
      * Saves the chapter progress (last read page and whether it's read)
-     * if incognito mode isn't on.
+     * if incognito mode isn't on. Pages arrive here in the order they're turned, on the main thread.
      */
-    private suspend fun updateChapterProgress(readerChapter: ReaderChapter, page: Page) {
+    private fun updateChapterProgress(readerChapter: ReaderChapter, page: Page) {
         val pageIndex = page.index
 
         mutableState.update {
@@ -593,20 +604,26 @@ class ReaderViewModel(
             readerChapter.chapter.last_page_read = pageIndex
 
             if (readerChapter.pages?.lastIndex == pageIndex) {
-                updateChapterProgressOnComplete(readerChapter)
+                readerChapter.chapter.read = true
+                viewModelScope.launchNonCancellable { updateChapterProgressOnComplete(readerChapter) }
             }
 
-            updateChapter.await(
-                ChapterUpdate(readerChapter.chapter.id!!) {
-                    read = readerChapter.chapter.read
-                    lastPageRead = readerChapter.chapter.last_page_read.toLong()
-                },
+            progressSaver.record(
+                ReadingProgress(
+                    chapterId = readerChapter.chapter.id!!,
+                    page = pageIndex,
+                    isRead = readerChapter.chapter.read,
+                ),
             )
         }
     }
 
+    /** Saves the last page that was turned to, before leaving the reader. */
+    suspend fun saveProgress() {
+        progressSaver.flush()
+    }
+
     private suspend fun updateChapterProgressOnComplete(readerChapter: ReaderChapter) {
-        readerChapter.chapter.read = true
         updateTrackChapterRead(readerChapter)
         deleteChapterIfNeeded(readerChapter)
 
@@ -726,7 +743,7 @@ class ReaderViewModel(
      */
     fun setMangaReadingMode(readingMode: ReadingMode) {
         val manga = manga ?: return
-        runBlocking(Dispatchers.IO) {
+        viewModelScope.launchIO {
             setMangaViewerFlags.awaitSetReadingMode(manga.id, readingMode.flagValue.toLong())
             val currChapters = state.value.viewerChapters
             if (currChapters != null) {

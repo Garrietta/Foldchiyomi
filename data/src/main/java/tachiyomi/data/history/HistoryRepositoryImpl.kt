@@ -15,6 +15,7 @@ import tachiyomi.data.subscribeToList
 import tachiyomi.domain.history.model.History
 import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.history.model.HistoryWithRelations
+import tachiyomi.domain.history.model.LastRead
 import tachiyomi.domain.history.repository.HistoryRepository
 
 @Inject
@@ -27,6 +28,14 @@ class HistoryRepositoryImpl(
     override fun getHistory(query: String): Flow<List<HistoryWithRelations>> {
         return database.historyViewQueries
             .history(query, HistoryMapper::mapHistoryWithRelations)
+            .subscribeToList()
+    }
+
+    override fun getReadingPile(limit: Int): Flow<List<LastRead>> {
+        return database.historyQueries
+            .getReadingPile(limit.toLong()) { mangaId, chapterId, readAt ->
+                LastRead(mangaId = mangaId, chapterId = chapterId, readAt = readAt?.time ?: 0L)
+            }
             .subscribeToList()
     }
 

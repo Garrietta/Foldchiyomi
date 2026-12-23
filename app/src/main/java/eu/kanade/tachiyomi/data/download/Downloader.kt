@@ -358,6 +358,9 @@ class Downloader(
 
             download.status = Download.State.DOWNLOADING
 
+            // What an earlier attempt left behind. Listed once, since asking the storage provider is slow
+            val earlierFiles = tmpDir.listFiles().orEmpty().toList()
+
             // Start downloading images, consider we can have downloaded images already
             pageList.asFlow().flatMapMerge(concurrency = downloadPreferences.parallelPageLimit.get()) { page ->
                 flow {
@@ -371,7 +374,7 @@ class Downloader(
                         }
                     }
 
-                    withIOContext { getOrDownloadImage(page, download, tmpDir) }
+                    withIOContext { getOrDownloadImage(page, download, tmpDir, earlierFiles) }
                     emit(page)
                 }
                     .flowOn(Dispatchers.IO)
@@ -421,8 +424,14 @@ class Downloader(
      * @param page the page to download.
      * @param download the download of the page.
      * @param tmpDir the temporary directory of the download.
+     * @param earlierFiles what was in that directory before this attempt.
      */
-    private suspend fun getOrDownloadImage(page: Page, download: Download, tmpDir: UniFile) {
+    private suspend fun getOrDownloadImage(
+        page: Page,
+        download: Download,
+        tmpDir: UniFile,
+        earlierFiles: List<UniFile>,
+    ) {
         // If the image URL is empty, do nothing
         if (page.imageUrl == null) {
             return
@@ -432,7 +441,7 @@ class Downloader(
         val filename = "%0${digitCount}d".format(Locale.ENGLISH, page.number)
 
         // Try to find the image file
-        val imageFile = tmpDir.listFiles()?.firstOrNull {
+        val imageFile = earlierFiles.firstOrNull {
             isDownloadedPageImage(it.name ?: return@firstOrNull false, filename)
         }
 
@@ -496,8 +505,8 @@ class Downloader(
             emit(file)
         }
             // Retry 3 times, waiting 2, 4 and 8 seconds between attempts.
-            .retryWhen { _, attempt ->
-                if (attempt < 3) {
+            .retryWhen { error, attempt ->
+                if (attempt < 3 && error.isWorthRetrying()) {
                     delay((2L shl attempt.toInt()).seconds)
                     true
                 } else {
@@ -505,6 +514,11 @@ class Downloader(
                 }
             }
             .first()
+    }
+
+    /** A page that the source says isn't there, or isn't for us, won't be there a few seconds later either. */
+    private fun Throwable.isWorthRetrying(): Boolean {
+        return this !is HttpException || code !in 400..499 || code in RETRYABLE_CLIENT_ERRORS
     }
 
     /**
@@ -742,3 +756,6 @@ class Downloader(
 
 // Arbitrary minimum required space to start a download: 200 MB
 private const val MIN_DISK_SPACE = 200L * 1024 * 1024
+
+// Request timeout, too early and too many requests
+private val RETRYABLE_CLIENT_ERRORS = setOf(408, 425, 429)

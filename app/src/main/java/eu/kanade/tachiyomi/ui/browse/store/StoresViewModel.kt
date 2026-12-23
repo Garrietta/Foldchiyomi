@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -55,7 +56,9 @@ class StoresViewModel(
     /** Null until the sources are known. */
     val stores: StateFlow<List<Store>?> = combine(
         getEnabledSources.subscribe(),
-        getLibraryManga.subscribe().map { library -> library.groupingBy { it.manga.source }.eachCount() },
+        getLibraryManga.subscribe()
+            .map { library -> library.groupingBy { it.manga.source }.eachCount() }
+            .distinctUntilChanged(),
         extensionManager.loadedExtensionsFlow.map { extensions ->
             extensions.filter { it.hasUpdate }.flatMapTo(mutableSetOf()) { ext -> ext.sources.map { it.id } }
         },

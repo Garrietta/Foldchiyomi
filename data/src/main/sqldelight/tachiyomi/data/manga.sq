@@ -62,6 +62,11 @@ SELECT
 FROM manga
 WHERE user_favorite_at IS NOT NULL;
 
+getFavoriteIds:
+SELECT id
+FROM manga
+WHERE user_favorite_at IS NOT NULL;
+
 getReadMangaNotInLibrary:
 SELECT
     id, source_id, remote_url, remote_title, remote_author, remote_artist, remote_description,

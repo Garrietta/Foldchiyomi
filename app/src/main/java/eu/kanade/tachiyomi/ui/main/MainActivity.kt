@@ -150,6 +150,9 @@ class MainActivity : BaseActivity() {
 
     private var navigator: Navigator? = null
 
+    override val staysOpenThroughFold: Boolean
+        get() = true
+
     init {
         registerSecureActivity(this)
     }

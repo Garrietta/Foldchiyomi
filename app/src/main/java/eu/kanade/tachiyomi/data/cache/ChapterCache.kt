@@ -36,17 +36,22 @@ class ChapterCache(
 ) {
 
     /** Cache class used for cache management. */
-    private val diskCache = DiskLruCache.open(
-        File(context.cacheDir, "chapter_disk_cache"),
-        PARAMETER_APP_VERSION,
-        PARAMETER_VALUE_COUNT,
-        PARAMETER_CACHE_SIZE,
-    )
+    // Opened when it's first used, because that reads its whole journal and this class is created as the app starts
+    private val diskCache by lazy {
+        val directory = File(context.cacheDir, "chapter_disk_cache")
+        DiskLruCache.open(
+            directory,
+            PARAMETER_APP_VERSION,
+            PARAMETER_VALUE_COUNT,
+            cacheSize(context.cacheDir.usableSpace),
+        )
+    }
 
     /**
      * Returns directory of cache.
      */
-    private val cacheDir: File = diskCache.directory
+    private val cacheDir: File
+        get() = diskCache.directory
 
     /**
      * Returns real size of directory.
@@ -231,5 +236,12 @@ private const val PARAMETER_APP_VERSION = 1
 /** The number of values per cache entry. Must be positive.  */
 private const val PARAMETER_VALUE_COUNT = 1
 
-/** The maximum number of bytes this cache should use to store.  */
-private const val PARAMETER_CACHE_SIZE = 100L * 1024 * 1024
+private const val SMALLEST_CACHE = 100L * 1024 * 1024
+private const val LARGEST_CACHE = 512L * 1024 * 1024
+private const val SHARE_OF_FREE_SPACE = 50
+
+/**
+ * The maximum number of bytes to keep. A comic page is easily 3 MB, so that 100 MB is one issue: turning back to the last
+ * one, or having the next one ready, would mean downloading it again.
+ */
+internal fun cacheSize(freeSpace: Long): Long = (freeSpace / SHARE_OF_FREE_SPACE).coerceIn(SMALLEST_CACHE, LARGEST_CACHE)
