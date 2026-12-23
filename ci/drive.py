@@ -165,6 +165,28 @@ if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='read':size(*OPEN);read('open',True);size(*COVER);read('cover',False)
+if MODE=='flick':
+    def fresh():
+        for _ in range(8):
+            sh('rm -f /sdcard/u.xml');o=sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml')
+            if '<node' in x:return x
+            time.sleep(1)
+        print('NO DUMP',o,flush=True);return ''
+    N=['Library','Stores','New issues','More']
+    def state():
+        x=fresh();m=re.findall(r'<node[^>]*?content-desc="(Library|Stores|New issues|More)[^"]*"[^>]*?selected="true"',x);o=[]
+        for n in N:
+            f=find(n+'.*?',x);b=max((list(map(int,q)) for q in f),key=lambda b:b[1]) if f else None;o.append(((b[0]+b[2])//2,(b[1]+b[3])//2) if b else None)
+        return (N.index(m[0]) if m else None),o
+    for k,sz in (('open',OPEN),('cover',COVER)):
+        size(*sz);start(9);good=0;n=0
+        for d,ms in ((60,70),(45,40),(60,120),(90,90),(50,60),(60,70)):
+            for step in (1,1,1,-1,-1,-1):
+                i,p=state()
+                if i is None or p[i] is None or not 0<=i+step<=3:print('SKIP',i,flush=True);continue
+                px,py=p[i];sh(f'input swipe {px} {py} {px+step*d} {py} {ms}');time.sleep(1.5);j,_=state();n+=1;good+=j==i+step
+                if j!=i+step:print('MISS',k,d,ms,N[i],'->',N[j] if j is not None else None,flush=True)
+        print('FLICKS',k,good,'of',n,flush=True)
 if MODE=='dock':
     NAMES=['Library','Stores.*?','New issues.*?','More']
     def spots():
