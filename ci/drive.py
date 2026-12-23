@@ -196,11 +196,11 @@ if MODE=='fold':
     if find('Go in'):tap('Go in',wait=4)
     folds('5-wall');tap('Cactus Kid.*?',wait=3);folds('6-wall-held');tap('New issues',wait=3);folds('7-new')
 def cpu():
-    t=sh(f'cat /proc/{pid()}/stat').rsplit(')',1)[-1].split();return (int(t[11])+int(t[12]))*10 if len(t)>12 else 0
+    i=sh(f'pidof {P}').split();t=sh(f'cat /proc/{i[0] if i else 0}/stat').rsplit(')',1)[-1].split();return (int(t[11])+int(t[12]))*10 if len(t)>12 else 0
 def gfx(name,fn):
     sh(f'dumpsys gfxinfo {P} reset');b=cpu();fn();R.setdefault('cpu ms',{})[name]=cpu()-b;o=sh(f'dumpsys gfxinfo {P}')
     g=lambda k:(re.findall(k+r':\s*([\d.]+)',o) or ['?'])[0]
-    R['frames'][name]={k:g(k) for k in ('Total frames rendered','Janky frames','50th percentile','90th percentile','95th percentile','99th percentile','Number Missed Vsync','Number Slow UI thread')};print('GFX',name,R['frames'][name],'CPU',R['cpu ms'][name],flush=True)
+    R['frames'][name]={k:g(k) for k in ('Total frames rendered','Janky frames','50th percentile','90th percentile','95th percentile','99th percentile','Number Missed Vsync','Number Slow UI thread')};print('GFX',name,R['frames'][name],'CPU',R['cpu ms'][name],flush=True);json.dump(R,open(f'out/perf{TAG}.json','w'),indent=1)
 def mem(name):
     o=sh(f'dumpsys meminfo {P}');g=lambda k:int((re.findall(k+r':?\s+(\d+)',o) or ['0'])[0])
     R['mem'][name]={k:g(k) for k in ('TOTAL PSS','Java Heap','Native Heap','Graphics','Activities','Views')};print('MEM',name,R['mem'][name],flush=True)

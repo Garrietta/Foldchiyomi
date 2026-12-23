@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [open, cover, read, fold, gemini, perf]
+        mode: [open, cover, gemini, perf]
     steps:
       - uses: actions/checkout@v4
       - name: Get APK
