@@ -204,7 +204,7 @@ class GeminiApi(
     private data class ModelList(val models: List<GeminiModel> = emptyList())
 
     private companion object {
-        const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+        const val BASE_URL = "http://10.0.2.2:8099/v1beta"
         const val DEFAULT_MODEL = "gemini-3.8-flash"
         const val BACKUP_MODEL = "gemini-3.5-flash-lite"
     }

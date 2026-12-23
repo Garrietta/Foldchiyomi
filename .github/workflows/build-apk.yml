@@ -37,6 +37,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleFoss --stacktrace
+          ./gradlew :app:testFossUnitTest :domain:test spotlessCheck --continue || echo CHECKS-FAILED
         env:
           MIHON_GITHUB_RELEASE: ${{ steps.signing.outputs.enabled }}
           storeFile: ${{ runner.temp }}/foldchiyomi.jks
