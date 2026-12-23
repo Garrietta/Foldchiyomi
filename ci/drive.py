@@ -41,6 +41,38 @@ for i,k in enumerate(LIB,1):
 c.commit();c.execute('pragma wal_checkpoint(TRUNCATE)');c.close()
 sh(f'rm -f {D}/databases/tachiyomi.db*; mkdir -p {D}/files/covers {D}/files/store');adb('push','tachiyomi.db',f'{D}/databases/tachiyomi.db');adb('push','stores.json',f'{D}/files/test_sources.json')
 adb('push','ci/covers/.',f'{D}/files/covers/')
+import zipfile,hashlib
+def valid(n):return ''.join('_' if ch in '"*/:<>?\\|' or ord(ch)<32 else ch for ch in n.strip('. ')) or '(invalid)'
+S.run('rm -rf dl; mkdir dl',shell=True)
+from PIL import Image,ImageDraw
+def pages(bid,num,n=12):
+    out=[]
+    base=Image.open(f'ci/covers/{bid}.jpg').convert('RGB')
+    for i in range(n):
+        if i==0:im=base.resize((1400,2100))
+        else:
+            im=Image.new('RGB',(1400,2100),'#f4efe2');d=ImageDraw.Draw(im);g=40
+            cells=[[(0,0,2,1),(0,1,1,2),(1,1,2,2),(0,2,2,3)],[(0,0,1,1),(1,0,2,1),(0,1,2,2),(0,2,1,3),(1,2,2,3)],[(0,0,2,2),(0,2,1,3),(1,2,2,3)]][i%3]
+            for k,(x0,y0,x1,y1) in enumerate(cells):
+                w=(1400-3*g)//2;h=(2100-4*g)//3;a=(g+x0*(w+g),g+y0*(h+g),x1*(w+g),y1*(h+g))
+                cw,ch=a[2]-a[0],a[3]-a[1];r=cw/ch;sx=600;sy=int(600/r)
+                if sy>900:sy=900;sx=int(900*r)
+                ox=(37*(i+k)*7)%max(1,600-sx+1);oy=(53*(i*3+k)*5)%max(1,900-sy+1)
+                im.paste(base.crop((ox,oy,ox+sx,oy+sy)).resize((cw,ch)),a[:2]);d.rectangle(a,outline='#111',width=8)
+                d.ellipse((a[0]+30,a[1]+30,a[0]+330,a[1]+150),fill='white',outline='#111',width=5);d.text((a[0]+80,a[1]+65),'Page %d, panel %d'%(i+1,k+1),fill='#111',font_size=28)
+        import io
+        q=io.BytesIO();im.save(q,'JPEG',quality=82);out.append(q.getvalue())
+    return out
+def download(i,k,nums):
+    b=M[k];src=dict(STORES)[STORES[i%6][0]];t=title(b);dr=f'dl/downloads/{valid(src+" (EN)")}/{valid(t)}';os.makedirs(dr,exist_ok=True);pg=pages(k,1)
+    for j in nums:
+        u=f'/{t}/{j}'
+        with zipfile.ZipFile(f'{dr}/#{j}_{hashlib.md5(u.encode()).hexdigest()[:6]}.cbz','w') as z:
+            for q,x in enumerate(pg):z.writestr('%03d.jpg'%(q+1),x)
+for i,k in enumerate(LIB,1):
+    b=M[k]
+    if b['done']<b['n']:download(i,k,range(b['done']+1,min(b['n'],b['done']+2)+1))
+adb('push','dl/downloads',f'{D}/files/store/')
 S.run(['adb','pull',f'{D}/shared_prefs/{P}_preferences.xml','p.xml'],capture_output=True)
 x=open('p.xml').read() if os.path.exists('p.xml') else '<map></map>'
 def prefs(extra):
@@ -129,5 +161,56 @@ if MODE=='fold':
     tap('Ink &amp; Staple, .*?',wait=3)
     if find('Go in'):tap('Go in',wait=4)
     folds('5-wall');tap('Cactus Kid.*?',wait=3);folds('6-wall-held');tap('New issues',wait=3);folds('7-new')
+def gfx(name,fn):
+    sh(f'dumpsys gfxinfo {P} reset');fn();o=sh(f'dumpsys gfxinfo {P}')
+    g=lambda k:(re.findall(k+r':\s*([\d.]+)',o) or ['?'])[0]
+    R['frames'][name]={k:g(k) for k in ('Total frames rendered','Janky frames','50th percentile','90th percentile','95th percentile','99th percentile','Number Missed Vsync','Number Slow UI thread')};print('GFX',name,R['frames'][name],flush=True)
+def mem(name):
+    o=sh(f'dumpsys meminfo {P}');g=lambda k:int((re.findall(k+r':?\s+(\d+)',o) or ['0'])[0])
+    R['mem'][name]={k:g(k) for k in ('TOTAL PSS','Java Heap','Native Heap','Graphics','Activities','Views')};print('MEM',name,R['mem'][name],flush=True)
+if MODE=='perf':
+    R={'frames':{},'mem':{},'start':{}}
+    sh(f'am force-stop {P}')
+    for q in('','-wal','-shm'):S.run(['adb','pull',f'{D}/databases/tachiyomi.db{q}','big.db'+q],capture_output=True)
+    c=sqlite3.connect('big.db');mc=c.execute('select max(_id) from manga').fetchone()[0];cc=c.execute('select max(_id) from chapter').fetchone()[0]
+    names=lambda t:[r[1] for r in c.execute(f'pragma table_info({t})')]
+    mn,cn,hn=names('manga'),names('chapter'),names('history');base=c.execute('select * from manga where _id<=14').fetchall();ch={m[0]:c.execute('select * from chapter where manga_id=?',(m[0],)).fetchall() for m in base};hi={r[hn.index('chapter_id')]:r for r in c.execute('select * from history')}
+    for k in range(28):
+        for m in base:
+            mc+=1;m2=list(m);m2[0]=mc;m2[mn.index('url')]+=f' v{k}';m2[mn.index('title')]=m[mn.index('title')].split(' (')[0]+f' Volume {k+2}';c.execute('insert into manga values(%s)'%','.join('?'*len(m2)),m2)
+            for r in ch[m[0]]:
+                cc+=1;r2=list(r);r2[0]=cc;r2[cn.index('manga_id')]=mc;r2[cn.index('url')]+=f' v{k}';c.execute('insert into chapter values(%s)'%','.join('?'*len(r2)),r2)
+                h=hi.get(r[0])
+                if h and k<6:
+                    h2=list(h);h2[0]=None
+                    if 'manga_id' in hn:h2[hn.index('manga_id')]=mc
+                    h2[hn.index('chapter_id')]=cc;h2[hn.index('last_read')]-=(k+1)*86400000*20;c.execute('insert into history values(%s)'%','.join('?'*len(h2)),h2)
+    c.commit();print('BIG',c.execute('select count(*) from manga').fetchone(),c.execute('select count(*) from chapter').fetchone(),c.execute('select count(*) from history').fetchone(),flush=True);c.execute('pragma wal_checkpoint(TRUNCATE)');c.close()
+    sh(f'rm -f {D}/databases/tachiyomi.db*');adb('push','big.db',f'{D}/databases/tachiyomi.db')
+    prefs('');sh('settings put global animator_duration_scale 1');size(*OPEN);sh(f'cmd package compile -m speed-profile -f {P}');print(sh(f'dumpsys package dexopt | grep -A3 {P} | head -8'))
+    def cold(tag,n=12):
+        a=[];f=[]
+        for _ in range(n):
+            sh(f'am force-stop {P}');time.sleep(1.5);sh('logcat -c');o=sh(f'am start -W -n {P}/eu.kanade.tachiyomi.ui.main.MainActivity');m=re.search(r'TotalTime: (\d+)',o);a.append(int(m[1]) if m else -1);time.sleep(4)
+            m=re.search(r'Fully drawn .*?: \+(?:(\d+)s)?(\d+)ms',sh('logcat -d'));f.append(int(m[1] or 0)*1000+int(m[2]) if m else -1)
+        a.sort();R['start'][tag]={'first frame':a,'fully drawn':sorted(f)};print('START',tag,a,'full',sorted(f),flush=True)
+    start(12);cold('open');size(*COVER);cold('cover');size(*OPEN);start(12)
+    X=1900;fling=lambda n,up=True:[(sh(f'input swipe {X} 1450 {X} 450 120' if up else f'input swipe {X} 450 {X} 1450 120'),time.sleep(.6)) for _ in range(n)]
+    shot('p-01-library');mem('library');gfx('library scroll',lambda:(fling(12),fling(6,False)));shot('p-02-scrolled');mem('library scrolled')
+    start(8);gfx('take a comic',lambda:(tap('Moth Court'),tap('Iron Orchard'),tap('Ninth Bell')))
+    gfx('open a series',lambda:(tap('All issues'),fling(4),back(2)));shot('p-03')
+    tap('Stores',wait=4);gfx('stores',lambda:(fling(3),fling(3,False)));tap('Ink &amp; Staple, .*?',wait=2)
+    if find('Go in'):tap('Go in',wait=4)
+    gfx('wire wall',lambda:(fling(6),fling(3,False)));shot('p-04-wall');tap('New issues',wait=3);gfx('new issues',lambda:fling(5));shot('p-05-new');mem('after touring');tap('Library',wait=3)
+    def foldtime(n=10):
+        ts=[]
+        for i in range(n):
+            sh('logcat -c');sh('wm size %dx%d'%(COVER if i%2==0 else OPEN)[:2]);time.sleep(3)
+            l=sh('logcat -d -b events -b main');ts.append(('wm_relaunch' in l or 'wm_on_create_called' in l))
+        return ts
+    gfx('fold ten times',lambda:R.__setitem__('fold recreates',foldtime()));print('FOLDS recreate',R['fold recreates'],flush=True);mem('after ten folds');size(*OPEN);time.sleep(3)
+    start(8);tap('Moth Court',wait=2);shot('p-06-held');tap('Read #.*?',wait=8);shot('p-07-reader');mem('reader')
+    gfx('turn ten pages',lambda:[(sh('input swipe 2200 900 300 900 180'),time.sleep(1.2)) for _ in range(10)]);shot('p-08-reader-later');mem('reader later')
+    json.dump(R,open('out/perf.json','w'),indent=1)
 print('ALIVE',alive())
 l=sh('logcat -d -t 9000');open(f'out/crash-{MODE}.txt','w').write('\n'.join(q for q in l.split('\n') if re.search('AndroidRuntime|FATAL|foldchiyomi.*(E |Exception)|logcat.*rror',q))[:60000])

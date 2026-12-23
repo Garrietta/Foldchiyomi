@@ -5,18 +5,36 @@ permissions:
   contents: write
   actions: read
 jobs:
-  apk:
+  shots:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [perf]
     steps:
       - uses: actions/checkout@v4
-      - name: Hand over the APK
+      - name: Get APK
         env:
           GH_TOKEN: ${{ github.token }}
+        run: pip install pillow --break-system-packages -q; gh run download "$(cat ci/run)" -D apk
+      - name: KVM
         run: |
-          gh run download "$(cat ci/run)" -D apk
-          find apk -name '*.apk' | xargs ls -la
-          mkdir out; cp "$(find apk -name '*arm64-v8a*.apk' | head -1)" out/app.apk
-          (cd out; sha256sum app.apk > sum.txt; cat sum.txt; split -b 40m app.apk part-; rm app.apk)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_tablet
+          ram-size: 4096M
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim
+          script: python3 ci/drive.py ${{ matrix.mode }}
+      - name: Keep screenshots
+        if: always()
+        run: |
           echo '* -text' > .git/info/attributes
           git config user.name shots; git config user.email shots@local
-          git checkout --orphan claude/tmp-shots-out; git rm -rfq --cached .; git add -f out; git commit -qm apk; git push -f origin claude/tmp-shots-out
+          git checkout --orphan claude/tmp-shots-out-${{ matrix.mode }}; git rm -rfq --cached .; git add -f out; git commit -qm shots; git push -f origin claude/tmp-shots-out-${{ matrix.mode }}
