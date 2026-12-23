@@ -178,14 +178,32 @@ if MODE=='flick':
         for n in N:
             f=find(n+'.*?',x);b=max((list(map(int,q)) for q in f),key=lambda b:b[1]) if f else None;o.append(((b[0]+b[2])//2,(b[1]+b[3])//2) if b else None)
         return (N.index(m[0]) if m else None),o
+    # Straight into the touchscreen, so that the times are the real ones however slow the app is
+    import struct
+    g=sh('getevent -pl');dev=mx=None
+    for blk in re.split(r'add device \d+: ',g)[1:]:
+        m=re.search(r'ABS_MT_POSITION_X.*?max (\d+)',blk);y=re.search(r'ABS_MT_POSITION_Y.*?max (\d+)',blk)
+        if m and y and dev is None:dev=blk.split()[0];mx=(int(m[1]),int(y[1]));print('TOUCH',dev,mx,blk[:120].replace(chr(10),' '),flush=True)
+    PW,PH=map(int,re.search(r'Physical size: (\d+)x(\d+)',sh('wm size')).groups())
+    def raw(x,y,dx,moves,gap):
+        LW,LH=cur;f=min(PW/LW,PH/LH);ox,oy=(PW-LW*f)/2,(PH-LH*f)/2
+        X=lambda v:int((ox+v*f)/PW*mx[0]);Y=lambda v:int((oy+v*f)/PH*mx[1])
+        ev=lambda *e:b''.join(struct.pack('<qqHHi',0,0,*q) for q in (*e,(0,0,0)))
+        fs=[ev((3,0x2f,0),(3,0x39,77),(1,0x14a,1),(3,0x35,X(x)),(3,0x36,Y(y)),(3,0x3a,50))]
+        fs+=[ev((3,0x35,X(x+dx*q/moves))) for q in range(1,moves+1)]+[ev((3,0x39,-1),(1,0x14a,0))]
+        os.makedirs('ev',exist_ok=True)
+        for q,b in enumerate(fs):open(f'ev/{q}','wb').write(b)
+        S.run(['adb','push']+[f'ev/{q}' for q in range(len(fs))]+['/data/local/tmp/'],capture_output=True)
+        c=''.join(f'cat /data/local/tmp/{q} > {dev}; '+(f'usleep {gap*1000}; ' if q<len(fs)-2 else '') for q in range(len(fs)))
+        return sh('A=$(date +%s%N); '+c+'B=$(date +%s%N); echo $(((B-A)/1000000))').strip()
     for k,sz in (('open',OPEN),('cover',COVER)):
-        size(*sz);start(9);good=0;n=0
+        size(*sz);cur=sz;start(9);good=0;n=0
         for d,ms in ((60,70),(45,40),(60,120),(90,90),(50,60),(60,70)):
             for step in (1,1,1,-1,-1,-1):
                 i,p=state()
                 if i is None or p[i] is None or not 0<=i+step<=3:print('SKIP',i,flush=True);continue
-                px,py=p[i];sh(f'input swipe {px} {py} {px+step*d} {py} {ms}');time.sleep(1.5);j,_=state();n+=1;good+=j==i+step
-                if j!=i+step:print('MISS',k,d,ms,N[i],'->',N[j] if j is not None else None,flush=True)
+                px,py=p[i];took=raw(px,py,step*d,5,max(1,ms//10));time.sleep(1.5);j,_=state();n+=1;good+=j==i+step;print('TOOK',d,took,'ok' if j==i+step else 'miss',flush=True)
+                if j!=i+step:print('MISS',k,d,ms,'took',took,N[i],'->',N[j] if j is not None else None,flush=True)
         print('FLICKS',k,good,'of',n,flush=True)
 if MODE=='dock':
     NAMES=['Library','Stores.*?','New issues.*?','More']
