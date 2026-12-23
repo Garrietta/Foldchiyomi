@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
@@ -116,6 +117,7 @@ class MangaViewModel(
     private val getCategories: GetCategories,
     private val getTracks: GetTracks,
     private val addTracks: AddTracks,
+    private val geminiPreferences: GeminiPreferences,
     private val setMangaCategories: SetMangaCategories,
     private val mangaRepository: MangaRepository,
     private val filterChaptersForDownload: FilterChaptersForDownload,
@@ -375,8 +377,8 @@ class MangaViewModel(
                         moveMangaToCategory(defaultCategory)
                     }
 
-                    // Automatic 'Default' or no categories
-                    defaultCategoryId == 0L || categories.isEmpty() -> {
+                    // Automatic 'Default', no categories, or Gemini is about to choose one
+                    defaultCategoryId == 0L || categories.isEmpty() || geminiPreferences.isActive -> {
                         val result = updateManga.awaitUpdateFavorite(manga.id, true)
                         if (!result) return@launchIO
                         moveMangaToCategory(null)

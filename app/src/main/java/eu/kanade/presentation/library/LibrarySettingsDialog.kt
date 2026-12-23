@@ -162,7 +162,10 @@ private fun ColumnScope.SortPage(
     val sortingMode = category.sort.type
     val sortDescending = !category.sort.isAscending
 
-    val options = remember(trackers.isEmpty()) {
+    val arrangedOrder by viewModel.libraryPreferences.arrangedOrder.collectAsState()
+    val hasArrangement = arrangedOrder.isNotEmpty()
+
+    val options = remember(trackers.isEmpty(), hasArrangement) {
         val trackerMeanPair = if (trackers.isNotEmpty()) {
             MR.strings.action_sort_tracker_score to LibrarySort.Type.TrackerMean
         } else {
@@ -178,6 +181,7 @@ private fun ColumnScope.SortPage(
             MR.strings.action_sort_chapter_fetch_date to LibrarySort.Type.ChapterFetchDate,
             MR.strings.action_sort_date_added to LibrarySort.Type.DateAdded,
             trackerMeanPair,
+            (MR.strings.action_sort_arranged to LibrarySort.Type.Arranged).takeIf { hasArrangement },
             MR.strings.action_sort_random to LibrarySort.Type.Random,
         )
     }
@@ -229,17 +233,26 @@ private fun ColumnScope.DisplayPage(
     viewModel: LibrarySettingsViewModel,
 ) {
     val displayMode by viewModel.libraryPreferences.displayMode.collectAsState()
+    val showBookshelf by viewModel.libraryPreferences.showBookshelf.collectAsState()
     SettingsChipRow(MR.strings.action_display_mode) {
+        FilterChip(
+            selected = showBookshelf,
+            onClick = { viewModel.libraryPreferences.showBookshelf.set(true) },
+            label = { Text(stringResource(MR.strings.action_display_bookshelf)) },
+        )
         displayModes.map { (titleRes, mode) ->
             FilterChip(
-                selected = displayMode == mode,
-                onClick = { viewModel.setDisplayMode(mode) },
+                selected = !showBookshelf && displayMode == mode,
+                onClick = {
+                    viewModel.libraryPreferences.showBookshelf.set(false)
+                    viewModel.setDisplayMode(mode)
+                },
                 label = { Text(stringResource(titleRes)) },
             )
         }
     }
 
-    if (displayMode != LibraryDisplayMode.List) {
+    if (!showBookshelf && displayMode != LibraryDisplayMode.List) {
         val configuration = LocalConfiguration.current
         val columnPreference = remember {
             if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {

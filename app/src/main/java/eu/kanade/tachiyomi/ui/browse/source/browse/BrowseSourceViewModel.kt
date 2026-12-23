@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import androidx.paging.map
@@ -26,6 +27,7 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.tachiyomi.data.cache.CoverCache
+import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.util.removeCovers
@@ -76,6 +78,7 @@ class BrowseSourceViewModel(
     private val getManga: GetManga,
     private val updateManga: UpdateManga,
     private val addTracks: AddTracks,
+    private val geminiPreferences: GeminiPreferences,
     getIncognitoState: GetIncognitoState,
 ) : ViewModel() {
 
@@ -90,6 +93,7 @@ class BrowseSourceViewModel(
     }
 
     var displayMode by sourcePreferences.sourceDisplayMode.asState(viewModelScope)
+    var showStoreWall by sourcePreferences.showStoreWall.asState(viewModelScope)
 
     private val source: Source? get() = state.value.source
 
@@ -138,6 +142,27 @@ class BrowseSourceViewModel(
                         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), manga)
                 }
                     .filter { !hideInLibraryItems || !it.value.favorite }
+            }
+                .cachedIn(viewModelScope)
+        }
+        .stateIn(viewModelScope, SharingStarted.Lazily, emptyFlow())
+
+    /**
+     * What has just come in, shown above what's popular by sources that keep track of it. Only the first page is ever
+     * needed, so nothing is loaded ahead of it.
+     */
+    val newArrivalsFlowFlow = state.map { it.source?.supportsLatest == true && it.listing is Listing.Popular }
+        .distinctUntilChanged()
+        .map { hasNewArrivals ->
+            if (!hasNewArrivals) return@map emptyFlow<PagingData<StateFlow<Manga>>>()
+            Pager(PagingConfig(pageSize = 25, prefetchDistance = 1, enablePlaceholders = false, initialLoadSize = 25)) {
+                getRemoteManga(sourceId, GetRemoteManga.QUERY_LATEST, FilterList())
+            }.flow.map { pagingData ->
+                pagingData.map { manga ->
+                    getManga.subscribe(manga.url, manga.source)
+                        .map { it ?: manga }
+                        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5.seconds), manga)
+                }
             }
                 .cachedIn(viewModelScope)
         }
@@ -265,8 +290,8 @@ class BrowseSourceViewModel(
                     changeMangaFavorite(manga)
                 }
 
-                // Automatic 'Default' or no categories
-                defaultCategoryId == 0 || categories.isEmpty() -> {
+                // Automatic 'Default', no categories, or Gemini is about to choose one
+                defaultCategoryId == 0 || categories.isEmpty() || geminiPreferences.isActive -> {
                     moveMangaToCategories(manga)
 
                     changeMangaFavorite(manga)

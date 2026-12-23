@@ -4,6 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -31,6 +37,11 @@ abstract class Screen : Screen {
     override val key: ScreenKey = uniqueScreenKey
 }
 
+/** A screen that picks up from something in the screen before it, which stays in view until it has been covered. */
+interface CoveringScreen {
+    val coversLast: Boolean
+}
+
 interface AssistContentScreen {
     fun onProvideAssistUrl(): String?
 }
@@ -44,10 +55,20 @@ fun DefaultNavigatorScreenTransition(
     ScreenTransition(
         navigator = navigator,
         transition = {
-            materialSharedAxisX(
-                forward = navigator.lastEvent != StackEvent.Pop,
-                slideDistance = slideDistance,
-            )
+            val isGoingBack = navigator.lastEvent == StackEvent.Pop
+            when {
+                !isGoingBack && targetState.coversLast -> {
+                    fadeIn(tween(COVER_DURATION)) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                }
+                isGoingBack && initialState.coversLast -> {
+                    ContentTransform(
+                        targetContentEnter = EnterTransition.None,
+                        initialContentExit = fadeOut(tween(COVER_DURATION)),
+                        targetContentZIndex = -1f,
+                    )
+                }
+                else -> materialSharedAxisX(forward = !isGoingBack, slideDistance = slideDistance)
+            }
         },
         modifier = modifier,
     )
@@ -73,3 +94,8 @@ fun ScreenTransition(
 
     BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
 }
+
+private val Screen.coversLast: Boolean
+    get() = (this as? CoveringScreen)?.coversLast == true
+
+private const val COVER_DURATION = 200

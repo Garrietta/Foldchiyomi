@@ -16,7 +16,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.components.LocalOnSpreadPage
@@ -37,6 +41,8 @@ fun LibraryPager(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
     getCategoryForPage: (Int) -> Category,
+    showBookshelf: Boolean,
+    heldId: Long?,
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getItemsForCategory: (Category) -> List<LibraryItem>,
@@ -45,7 +51,9 @@ fun LibraryPager(
     onClickContinueReading: ((LibraryManga) -> Unit)?,
 ) {
     HorizontalPager(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .neverMeasuredEmpty()
+            .fillMaxSize(),
         state = state,
         verticalAlignment = Alignment.Top,
     ) { page ->
@@ -66,6 +74,23 @@ fun LibraryPager(
             return@HorizontalPager
         }
 
+        val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
+        val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
+
+        if (showBookshelf) {
+            Bookshelf(
+                items = items,
+                heldId = heldId,
+                selection = selection,
+                contentPadding = contentPadding,
+                searchQuery = searchQuery,
+                onClick = onClickManga,
+                onLongClick = onLongClickManga,
+                onGlobalSearchClicked = onGlobalSearchClicked,
+            )
+            return@HorizontalPager
+        }
+
         val displayMode by getDisplayMode(page)
         val preferredColumns by if (displayMode != LibraryDisplayMode.List) {
             val configuration = LocalConfiguration.current
@@ -81,9 +106,6 @@ fun LibraryPager(
         } else {
             preferredColumns
         }
-
-        val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
-        val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
 
         when (displayMode) {
             LibraryDisplayMode.List -> {
@@ -164,3 +186,21 @@ private fun LibraryPagerEmptyScreen(
         )
     }
 }
+
+/**
+ * Gives a pager some size to be measured with when there is none. The window has no size for a moment while the phone
+ * is folded, and with nothing to show its pages in, a pager skips over all of them to the last.
+ */
+private fun Modifier.neverMeasuredEmpty(): Modifier = layout { measurable, constraints ->
+    val isEmpty = constraints.maxWidth == 0 || constraints.maxHeight == 0
+    val side = StandInSize.roundToPx()
+    val placeable = measurable.measure(if (isEmpty) Constraints.fixed(side, side) else constraints)
+    layout(
+        width = constraints.constrainWidth(placeable.width),
+        height = constraints.constrainHeight(placeable.height),
+    ) {
+        placeable.place(0, 0)
+    }
+}
+
+private val StandInSize = 400.dp

@@ -3,6 +3,9 @@ package eu.kanade.tachiyomi.ui.manga
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +36,10 @@ import eu.kanade.presentation.manga.components.DeleteChaptersDialog
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
+import eu.kanade.presentation.scene.SceneColors
+import eu.kanade.presentation.scene.SystemBarIconsEffect
 import eu.kanade.presentation.util.AssistContentScreen
+import eu.kanade.presentation.util.CoveringScreen
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.source.Source
@@ -64,7 +70,11 @@ import tachiyomi.presentation.core.screens.LoadingScreen
 class MangaScreen(
     private val mangaId: Long,
     val fromSource: Boolean = false,
-) : Screen(), AssistContentScreen {
+    private val opensFromCover: Boolean = false,
+) : Screen(), AssistContentScreen, CoveringScreen {
+
+    override val coversLast: Boolean
+        get() = opensFromCover
 
     private var assistUrl: String? = null
 
@@ -84,7 +94,9 @@ class MangaScreen(
         val state by viewModel.state.collectAsStateWithLifecycle()
 
         if (state is MangaViewModel.State.Loading) {
-            LoadingScreen()
+            // A blank page for the moment that takes, rather than a spinner on a different background
+            SystemBarIconsEffect(dark = true)
+            Box(modifier = Modifier.fillMaxSize().background(SceneColors.Paper))
             return
         }
 
@@ -108,6 +120,7 @@ class MangaScreen(
             snackbarHostState = viewModel.snackbarHostState,
             nextUpdate = successState.manga.expectedNextUpdate,
             isTabletUi = isTabletUi(),
+            opensFromCover = opensFromCover,
             chapterSwipeStartAction = viewModel.chapterSwipeStartAction,
             chapterSwipeEndAction = viewModel.chapterSwipeEndAction,
             navigateUp = navigator::pop,

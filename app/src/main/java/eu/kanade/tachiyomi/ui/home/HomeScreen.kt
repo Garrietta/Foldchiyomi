@@ -3,45 +3,45 @@ package eu.kanade.tachiyomi.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.material3.Badge
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.util.fastForEach
+import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabNavigator
+import eu.kanade.presentation.components.spreadPage
+import eu.kanade.presentation.scene.NavPillSpace
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
+import eu.kanade.tachiyomi.ui.browse.SourceManagerScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
@@ -50,14 +50,13 @@ import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
-import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.components.material.LocalFloatingBarSpace
+import tachiyomi.presentation.core.util.collectAsState
 
 object HomeScreen : Screen() {
 
@@ -71,14 +70,6 @@ object HomeScreen : Screen() {
     @Suppress("ConstPropertyName")
     private const val TabNavigatorKey = "HomeTabs"
 
-    private val TABS = listOf(
-        LibraryTab,
-        UpdatesTab,
-        HistoryTab,
-        BrowseTab,
-        MoreTab,
-    )
-
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
@@ -88,69 +79,51 @@ object HomeScreen : Screen() {
         ) { tabNavigator ->
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
-                val tabletUi = isTabletUi()
-                var showBottomTabs by remember { mutableStateOf(true) }
+                var showPill by remember { mutableStateOf(true) }
                 LaunchedEffect(Unit) {
-                    showBottomNavEvent.receiveAsFlow().collectLatest { showBottomTabs = it }
+                    showBottomNavEvent.receiveAsFlow().collectLatest { showPill = it }
                 }
 
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.background),
                 ) {
-                    Row(modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .consumeWindowInsets(
-                                    when {
-                                        tabletUi -> WindowInsets.systemBars.only(WindowInsetsSides.End)
-                                        showBottomTabs -> WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
-                                        else -> WindowInsets(0, 0, 0, 0)
-                                    },
-                                ),
+                    CompositionLocalProvider(LocalFloatingBarSpace provides if (showPill) NavPillSpace else 0.dp) {
+                        AnimatedContent(
+                            targetState = tabNavigator.current,
+                            transitionSpec = {
+                                materialFadeThroughIn(
+                                    initialScale = 1f,
+                                    durationMillis = TabFadeDuration,
+                                ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
+                            },
+                            label = "tabContent",
                         ) {
-                            AnimatedContent(
-                                targetState = tabNavigator.current,
-                                transitionSpec = {
-                                    materialFadeThroughIn(
-                                        initialScale = 1f,
-                                        durationMillis = TabFadeDuration,
-                                    ) togetherWith materialFadeThroughOut(durationMillis = TabFadeDuration)
-                                },
-                                label = "tabContent",
-                            ) {
-                                tabNavigator.saveableState(key = "currentTab", it) {
-                                    it.Content()
-                                }
-                            }
-                        }
-                        if (tabletUi) {
-                            // Carries on from the page beside it
-                            val onTintedPage = tabNavigator.current is UpdatesTab
-                            Box(
-                                modifier = Modifier.background(
-                                    if (onTintedPage) {
-                                        MaterialTheme.colorScheme.surfaceContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.background
-                                    },
-                                ),
-                            ) {
-                                HomeEdgeTabs { modifier, shape ->
-                                    TABS.fastForEach { HomeTab(it, shape, modifier) }
-                                }
+                            tabNavigator.saveableState(key = "currentTab", it) {
+                                it.Content()
                             }
                         }
                     }
-                    AnimatedVisibility(
-                        visible = !tabletUi && showBottomTabs,
-                        enter = expandVertically(),
-                        exit = shrinkVertically(),
+
+                    // On the open phone it stays on the first page, clear of the fold
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .then(if (isTabletUi()) Modifier.spreadPage() else Modifier.fillMaxWidth())
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars
+                                    .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+                            )
+                            .padding(bottom = 4.dp),
+                        contentAlignment = Alignment.BottomCenter,
                     ) {
-                        HomeBottomTabs(tabCount = TABS.size) { index, modifier, shape ->
-                            HomeTab(TABS[index], shape, modifier)
+                        AnimatedVisibility(
+                            visible = showPill,
+                            enter = fadeIn() + slideInVertically { it / 2 },
+                            exit = fadeOut() + slideOutVertically { it / 2 },
+                        ) {
+                            Pill(tabNavigator, navigator)
                         }
                     }
                 }
@@ -158,7 +131,9 @@ object HomeScreen : Screen() {
 
             val goToLibraryTab = { tabNavigator.current = LibraryTab }
 
-            BackHandler(enabled = tabNavigator.current != LibraryTab, onBack = goToLibraryTab)
+            BackHandler(enabled = tabNavigator.current != LibraryTab) {
+                if (tabNavigator.current == HistoryTab) tabNavigator.current = MoreTab else goToLibraryTab()
+            }
 
             LaunchedEffect(Unit) {
                 launch {
@@ -173,17 +148,15 @@ object HomeScreen : Screen() {
                             is Tab.Library -> LibraryTab
                             Tab.Updates -> UpdatesTab
                             Tab.History -> HistoryTab
-                            is Tab.Browse -> {
-                                if (it.toExtensions) {
-                                    BrowseTab.showExtension()
-                                }
-                                BrowseTab
-                            }
+                            is Tab.Browse -> BrowseTab
                             is Tab.More -> MoreTab
                         }
 
                         if (it is Tab.Library && it.mangaIdToOpen != null) {
                             navigator.push(MangaScreen(it.mangaIdToOpen))
+                        }
+                        if (it is Tab.Browse && it.toExtensions) {
+                            navigator.push(SourceManagerScreen())
                         }
                         if (it is Tab.More && it.toDownloads) {
                             navigator.push(DownloadQueueScreen)
@@ -195,84 +168,42 @@ object HomeScreen : Screen() {
     }
 
     @Composable
-    private fun HomeTab(
-        tab: eu.kanade.presentation.util.Tab,
-        shape: Shape,
-        modifier: Modifier = Modifier,
-    ) {
-        val tabNavigator = LocalTabNavigator.current
-        val navigator = LocalNavigator.currentOrThrow
+    private fun Pill(tabNavigator: TabNavigator, navigator: Navigator) {
         val scope = rememberCoroutineScope()
-        val selected = tabNavigator.current::class == tab::class
-        val options = tab.options
-        HomeTabItem(
-            selected = selected,
-            onClick = {
-                if (!selected) {
-                    tabNavigator.current = tab
-                } else {
+        val context = LocalContext.current
+        val showBookshelf by remember { context.appGraph.libraryPreferences.showBookshelf }.collectAsState()
+        val current = tabNavigator.current
+        HomeNavPill(
+            current = when (current) {
+                LibraryTab -> HomePlace.Library
+                BrowseTab -> HomePlace.Stores
+                UpdatesTab -> HomePlace.NewIssues
+                // Reading history is opened from there
+                else -> HomePlace.More
+            },
+            onSelect = { place ->
+                val tab = place.tab
+                if (tab == current) {
                     scope.launch { tab.onReselect(navigator) }
+                } else {
+                    tabNavigator.current = tab
                 }
             },
-            icon = options.icon!!,
-            label = options.title,
-            shape = shape,
-            modifier = modifier,
-            badge = tabBadge(tab),
+            isDark = when (current) {
+                LibraryTab -> showBookshelf || isSystemInDarkTheme()
+                BrowseTab -> false
+                else -> isSystemInDarkTheme()
+            },
         )
     }
 
-    @Composable
-    private fun tabBadge(tab: eu.kanade.presentation.util.Tab): (@Composable () -> Unit)? {
-        val context = LocalContext.current
-        val count by produceState(initialValue = 0, tab) {
-            val graph = context.appGraph
-            when (tab) {
-                is UpdatesTab -> {
-                    combine(
-                        graph.libraryPreferences.newShowUpdatesCount.changes(),
-                        graph.libraryPreferences.newUpdatesCount.changes(),
-                    ) { show, count ->
-                        if (show) count else 0
-                    }
-                        .collectLatest { value = it }
-                }
-
-                is BrowseTab -> {
-                    graph.sourcePreferences.extensionUpdatesCount.changes()
-                        .collectLatest { value = it }
-                }
-
-                else -> value = 0
-            }
+    private val HomePlace.tab: eu.kanade.presentation.util.Tab
+        get() = when (this) {
+            HomePlace.Library -> LibraryTab
+            HomePlace.Stores -> BrowseTab
+            HomePlace.NewIssues -> UpdatesTab
+            HomePlace.More -> MoreTab
         }
-        if (count <= 0) return null
-        return {
-            Badge {
-                val desc = when (tab) {
-                    is UpdatesTab -> pluralStringResource(
-                        MR.plurals.notification_chapters_generic,
-                        count = count,
-                        count,
-                    )
-
-                    is BrowseTab -> pluralStringResource(
-                        MR.plurals.update_check_notification_ext_updates,
-                        count = count,
-                        count,
-                    )
-
-                    else -> null
-                }
-                Text(
-                    text = count.toString(),
-                    modifier = Modifier.semantics {
-                        if (desc != null) contentDescription = desc
-                    },
-                )
-            }
-        }
-    }
 
     suspend fun search(query: String) {
         librarySearchEvent.send(query)

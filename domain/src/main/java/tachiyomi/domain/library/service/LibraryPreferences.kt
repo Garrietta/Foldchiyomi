@@ -7,6 +7,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.core.common.preference.getLongArray
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibrarySort
 import tachiyomi.domain.manga.model.Manga
@@ -24,11 +25,20 @@ class LibraryPreferences(
         LibraryDisplayMode.Serializer::deserialize,
     )
 
+    /** The library as a bookcase. [displayMode] says how to show it when this is off. */
+    val showBookshelf: Preference<Boolean> = preferenceStore.getBoolean("pref_library_bookshelf", true)
+
     val sortingMode: Preference<LibrarySort> = preferenceStore.getObjectFromString(
         "library_sorting_mode",
         LibrarySort.default,
         LibrarySort.Serializer::serialize,
         LibrarySort.Serializer::deserialize,
+    )
+
+    /** Ids of the comics in the order they were arranged in, for [LibrarySort.Type.Arranged]. */
+    val arrangedOrder: Preference<List<Long>> = preferenceStore.getLongArray(
+        Preference.appStateKey("library_arranged_order"),
+        emptyList(),
     )
 
     val randomSortSeed: Preference<Int> = preferenceStore.getInt("library_random_sort_seed", 0)

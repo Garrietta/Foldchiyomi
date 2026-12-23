@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.components.spineShadow
 import eu.kanade.presentation.manga.components.MangaCover
-import eu.kanade.presentation.theme.DisplayFontFamily
 import kotlinx.datetime.LocalDate
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -55,7 +54,7 @@ fun UpcomingPage(
             Text(
                 text = stringResource(MR.strings.label_upcoming),
                 modifier = Modifier.padding(vertical = 18.dp),
-                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
             )

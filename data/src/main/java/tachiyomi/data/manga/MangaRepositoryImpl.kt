@@ -21,6 +21,7 @@ import tachiyomi.data.subscribeToOne
 import tachiyomi.data.subscribeToOneOrNull
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.MangaRemoteUpdate
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
@@ -86,6 +87,20 @@ class MangaRepositoryImpl(
         return database.mangaQueries
             .getFavoriteBySourceId(sourceId, MangaMapper::mapManga)
             .subscribeToList()
+    }
+
+    override suspend fun getNewestCovers(sourceId: Long, limit: Int): List<MangaCover> {
+        return database.mangaQueries
+            .getNewestCoversBySource(sourceId, limit.toLong()) { id, source, favoriteAt, cover, coverLastModified ->
+                MangaCover(
+                    mangaId = id,
+                    sourceId = source,
+                    isMangaFavorite = favoriteAt != null,
+                    url = cover,
+                    lastModified = coverLastModified,
+                )
+            }
+            .awaitAsList()
     }
 
     override suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount> {

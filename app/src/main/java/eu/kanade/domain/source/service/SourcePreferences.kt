@@ -27,6 +27,9 @@ class SourcePreferences(
         LibraryDisplayMode.Serializer::deserialize,
     )
 
+    /** A source's comics on the wall of its shop. [sourceDisplayMode] says how to show them when this is off. */
+    val showStoreWall: Preference<Boolean> = preferenceStore.getBoolean("pref_source_store_wall", true)
+
     val enabledLanguages: Preference<Set<String>> = preferenceStore.getStringSet(
         "source_languages",
         LocaleHelper.getDefaultEnabledLanguages(),

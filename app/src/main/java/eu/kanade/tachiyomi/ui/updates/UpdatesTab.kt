@@ -5,7 +5,6 @@ import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +18,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import eu.kanade.presentation.components.spreadPageWidth
+import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.updates.UpdateScreen
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
@@ -69,7 +68,7 @@ data object UpdatesTab : Tab {
         val tabletUi = isTabletUi()
 
         Row {
-            Box(modifier = if (tabletUi) Modifier.width(spreadPageWidth()) else Modifier.weight(1f)) {
+            Box(modifier = if (tabletUi) Modifier.spreadPage() else Modifier.weight(1f)) {
                 UpdateScreen(
                     state = state,
                     snackbarHostState = viewModel.snackbarHostState,

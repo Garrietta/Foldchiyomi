@@ -65,6 +65,7 @@ private fun BaseTachiyomiTheme(
                 isAmoled = isAmoled,
             )
         },
+        typography = AppTypography,
         content = content,
     )
 }

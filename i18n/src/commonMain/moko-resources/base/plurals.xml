@@ -114,4 +114,24 @@
         <item quantity="one">%1$d update failed</item>
         <item quantity="other">%1$d updates failed</item>
     </plurals>
+    <plurals name="issue_count">
+        <item quantity="one">%1$d issue</item>
+        <item quantity="other">%1$d issues</item>
+    </plurals>
+    <plurals name="held_all_read">
+        <item quantity="one">You’ve read it</item>
+        <item quantity="other">You’ve read all %1$d issues</item>
+    </plurals>
+    <plurals name="store_comics_on_shelf">
+        <item quantity="one">%1$d comic on your shelf</item>
+        <item quantity="other">%1$d comics on your shelf</item>
+    </plurals>
+    <plurals name="gemini_sorted">
+        <item quantity="one">Gemini put %1$d comics on %2$d shelf</item>
+        <item quantity="other">Gemini put %1$d comics on %2$d shelves</item>
+    </plurals>
+    <plurals name="store_matches">
+        <item quantity="one">%1$d match for “%2$s”</item>
+        <item quantity="other">%1$d matches for “%2$s”</item>
+    </plurals>
 </resources>
