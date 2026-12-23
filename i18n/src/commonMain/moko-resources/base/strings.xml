@@ -77,6 +77,29 @@
     <string name="store_web_page">Web page</string>
     <string name="store_close">Close this store</string>
     <string name="store_languages">Languages and stores</string>
+    <!-- Sorting the library with Gemini -->
+    <string name="gemini_sort_library">Sort with Gemini</string>
+    <string name="gemini_sorting">Gemini is sorting your library…</string>
+    <string name="gemini_undone">Everything is back where it was. Gemini sorting is off.</string>
+    <string name="gemini_error_key">Gemini didn’t accept your API key.</string>
+    <string name="gemini_error_limit">Your Gemini key has reached its limit for now. Try again later.</string>
+    <string name="gemini_error_busy">Gemini is too busy at the moment. Try again in a while.</string>
+    <string name="gemini_error_offline">Couldn’t reach Gemini. Check your connection.</string>
+    <string name="gemini_error_other">Gemini couldn’t sort your library: %1$s</string>
+    <string name="gemini_key">Gemini API key</string>
+    <string name="gemini_key_new">New Gemini API key</string>
+    <string name="gemini_key_set">Set. Tap to replace or remove it.</string>
+    <string name="gemini_key_missing">Add your own key to have Gemini sort your library.</string>
+    <string name="gemini_key_explanation">Gemini starts sorting as soon as you save this: it makes shelves and moves your comics on to them. You can undo it.\n\nThe key stays on this phone and is only ever sent to Google.</string>
+    <string name="gemini_key_get">Get a key from Google AI Studio</string>
+    <string name="gemini_keep_sorted">Keep my library sorted</string>
+    <string name="gemini_keep_sorted_summary">Puts new comics on the right shelf by itself. Comics you move by hand stay where you put them.</string>
+    <string name="gemini_sort_again">Sort everything again</string>
+    <string name="gemini_sort_again_summary">Starts over with your whole library, including comics you’ve moved.</string>
+    <string name="gemini_undo">Undo the last sort</string>
+    <string name="gemini_undo_summary">Puts everything back and turns sorting off.</string>
+    <string name="gemini_privacy">Gemini is sent the titles, creators, genres, descriptions and issue counts of your library, nothing else. With a free key, Google may use what it’s sent to improve its products, and people there may read it.</string>
+    <string name="action_sort_arranged">As Gemini arranged it</string>
     <string name="added_to_bookshelf">Added to your bookshelf</string>
 
     <!-- Screen titles -->

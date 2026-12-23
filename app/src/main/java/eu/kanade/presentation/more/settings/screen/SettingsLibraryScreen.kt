@@ -17,7 +17,9 @@ import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.more.settings.Preference
+import eu.kanade.presentation.more.settings.widget.GeminiKeyDialog
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
+import eu.kanade.tachiyomi.data.gemini.message
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
 import kotlinx.coroutines.launch
@@ -53,6 +55,7 @@ object SettingsLibraryScreen : SearchableSettings {
 
         return listOf(
             getCategoriesGroup(LocalNavigator.currentOrThrow, allCategories, libraryPreferences),
+            getGeminiGroup(),
             getGlobalUpdateGroup(allCategories, libraryPreferences),
             getBehaviorGroup(libraryPreferences),
         )
@@ -103,6 +106,66 @@ object SettingsLibraryScreen : SearchableSettings {
                         true
                     },
                 ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getGeminiGroup(): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        val preferences = remember { context.appGraph.geminiPreferences }
+        val sorter = remember { context.appGraph.geminiLibrarySorter }
+
+        val apiKey by preferences.apiKey.collectAsState()
+        val sortsLibrary by preferences.sortsLibrary.collectAsState()
+        val isSorting by sorter.isSorting.collectAsState()
+        val canUndo by sorter.canUndo.collectAsState(initial = false)
+        val news by sorter.news.collectAsState()
+        val hasKey = apiKey.isNotBlank()
+
+        var showKeyDialog by rememberSaveable { mutableStateOf(false) }
+        if (showKeyDialog) {
+            GeminiKeyDialog(
+                hasKey = hasKey,
+                onDismissRequest = { showKeyDialog = false },
+                onSave = {
+                    preferences.sortsLibrary.set(true)
+                    preferences.apiKey.set(it)
+                },
+                onRemove = { preferences.apiKey.delete() },
+            )
+        }
+
+        return Preference.PreferenceGroup(
+            title = stringResource(MR.strings.gemini_sort_library),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.gemini_key),
+                    subtitle = stringResource(if (hasKey) MR.strings.gemini_key_set else MR.strings.gemini_key_missing),
+                    onClick = { showKeyDialog = true },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = preferences.sortsLibrary,
+                    title = stringResource(MR.strings.gemini_keep_sorted),
+                    subtitle = stringResource(MR.strings.gemini_keep_sorted_summary),
+                    enabled = hasKey,
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.gemini_sort_again),
+                    subtitle = when {
+                        isSorting -> stringResource(MR.strings.gemini_sorting)
+                        else -> news?.message(context) ?: stringResource(MR.strings.gemini_sort_again_summary)
+                    },
+                    enabled = hasKey && !isSorting,
+                    onClick = sorter::sortAgain,
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(MR.strings.gemini_undo),
+                    subtitle = stringResource(MR.strings.gemini_undo_summary).takeIf { sortsLibrary },
+                    enabled = canUndo && !isSorting,
+                    onClick = sorter::undo,
+                ),
+                Preference.PreferenceItem.InfoPreference(stringResource(MR.strings.gemini_privacy)),
             ),
         )
     }

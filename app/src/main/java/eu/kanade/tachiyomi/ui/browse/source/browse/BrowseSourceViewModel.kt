@@ -27,6 +27,7 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.track.interactor.AddTracks
 import eu.kanade.tachiyomi.data.cache.CoverCache
+import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.Filter as SourceModelFilter
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -77,6 +78,7 @@ class BrowseSourceViewModel(
     private val getManga: GetManga,
     private val updateManga: UpdateManga,
     private val addTracks: AddTracks,
+    private val geminiPreferences: GeminiPreferences,
     getIncognitoState: GetIncognitoState,
 ) : ViewModel() {
 
@@ -288,8 +290,8 @@ class BrowseSourceViewModel(
                     changeMangaFavorite(manga)
                 }
 
-                // Automatic 'Default' or no categories
-                defaultCategoryId == 0 || categories.isEmpty() -> {
+                // Automatic 'Default', no categories, or Gemini is about to choose one
+                defaultCategoryId == 0 || categories.isEmpty() || geminiPreferences.isActive -> {
                     moveMangaToCategories(manga)
 
                     changeMangaFavorite(manga)

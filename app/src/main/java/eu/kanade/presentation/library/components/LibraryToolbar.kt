@@ -2,6 +2,9 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +18,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +53,8 @@ fun LibraryToolbar(
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomManga: () -> Unit,
+    onClickSortWithGemini: () -> Unit,
+    isBeingSorted: Boolean,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
@@ -69,6 +76,8 @@ fun LibraryToolbar(
         onClickRefresh = onClickRefresh,
         onClickGlobalUpdate = onClickGlobalUpdate,
         onClickOpenRandomManga = onClickOpenRandomManga,
+        onClickSortWithGemini = onClickSortWithGemini,
+        isBeingSorted = isBeingSorted,
         scrollBehavior = scrollBehavior,
         isOnBookcase = isOnBookcase,
     )
@@ -84,6 +93,8 @@ private fun LibraryRegularToolbar(
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomManga: () -> Unit,
+    onClickSortWithGemini: () -> Unit,
+    isBeingSorted: Boolean,
     scrollBehavior: TopAppBarScrollBehavior?,
     isOnBookcase: Boolean,
 ) {
@@ -112,6 +123,17 @@ private fun LibraryRegularToolbar(
         searchQuery = searchQuery,
         onChangeSearchQuery = onSearchQueryChange,
         actions = {
+            if (isBeingSorted) {
+                val description = stringResource(MR.strings.gemini_sorting)
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp)
+                        .size(22.dp)
+                        .semantics { contentDescription = description },
+                    color = LocalContentColor.current,
+                    strokeWidth = 2.5.dp,
+                )
+            }
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
                 listOf(
@@ -129,6 +151,10 @@ private fun LibraryRegularToolbar(
                             onClick = onClickFilter,
                         )
                     },
+                    AppBar.OverflowAction(
+                        title = stringResource(MR.strings.gemini_sort_library),
+                        onClick = { if (!isBeingSorted) onClickSortWithGemini() },
+                    ),
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_update_library),
                         onClick = onClickGlobalUpdate,
