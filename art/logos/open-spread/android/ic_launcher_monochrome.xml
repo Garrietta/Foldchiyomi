@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Foldchiyomi: an open spread of comic panels, the bottom corner of the page turning. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M29.62,32.05L29.62,46.69L54,49.05L54,37.9zM42.35,72.82L39.08,50.39L29.62,49.48L29.62,69.77zM54,75.62L54,51.83L41.81,50.66L45.14,73.49z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M68.09,45.56L78.38,43.09L78.38,32.05L66.62,34.87zM78.38,45.85L54,51.7L54,75.62L63.48,73.35L63.48,58.44L78.38,54.86zM54,48.94L65.3,46.23L63.83,35.54L54,37.9z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M75.71,57.71L65.68,60.12L65.68,70.15z" />
+</vector>

@@ -8,14 +8,18 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.lang.invert
 import tachiyomi.i18n.MR
 
+/** Shown over the first page, once, so that a tap does what you expect. Blue is the way on, like everywhere else. */
+private val BACK = Color.argb(0xCC, 0x55, 0x59, 0x61)
+private val ONWARD = Color.argb(0xCC, 0x1E, 0x6F, 0xB8)
+
 abstract class ViewerNavigation {
 
     sealed class NavigationRegion(val nameRes: StringResource, val color: Int) {
-        data object MENU : NavigationRegion(MR.strings.action_menu, Color.argb(0xCC, 0x95, 0x81, 0x8D))
-        data object PREV : NavigationRegion(MR.strings.nav_zone_prev, Color.argb(0xCC, 0xFF, 0x77, 0x33))
-        data object NEXT : NavigationRegion(MR.strings.nav_zone_next, Color.argb(0xCC, 0x84, 0xE2, 0x96))
-        data object LEFT : NavigationRegion(MR.strings.nav_zone_left, Color.argb(0xCC, 0x7D, 0x11, 0x28))
-        data object RIGHT : NavigationRegion(MR.strings.nav_zone_right, Color.argb(0xCC, 0xA6, 0xCF, 0xD5))
+        data object MENU : NavigationRegion(MR.strings.action_menu, Color.argb(0xCC, 0x17, 0x18, 0x1B))
+        data object PREV : NavigationRegion(MR.strings.nav_zone_prev, BACK)
+        data object NEXT : NavigationRegion(MR.strings.nav_zone_next, ONWARD)
+        data object LEFT : NavigationRegion(MR.strings.nav_zone_left, BACK)
+        data object RIGHT : NavigationRegion(MR.strings.nav_zone_right, ONWARD)
 
         /** A tap does nothing here - for a layout that leaves the page to other gestures. */
         data object NONE : NavigationRegion(MR.strings.nav_zone_none, Color.argb(0x66, 0x80, 0x80, 0x80))

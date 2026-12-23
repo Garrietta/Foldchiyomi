@@ -193,9 +193,9 @@ fun PileBackdrop(
                 val top = (geometry.label - BACKDROP_ABOVE_LABEL.dp.toPx()).coerceAtLeast(0f)
                 drawRect(
                     brush = Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.12f * spread),
-                        0.36f to Color.Black.copy(alpha = 0.74f * spread),
-                        1f to Color.Black.copy(alpha = 0.86f * spread),
+                        0f to Color.Black.copy(alpha = 0.10f * spread),
+                        0.24f to Color.Black.copy(alpha = 0.76f * spread),
+                        1f to Color.Black.copy(alpha = 0.90f * spread),
                         startY = top,
                         endY = size.height,
                     ),

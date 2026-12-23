@@ -3,7 +3,6 @@ package mihon.core.archive
 import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
-import me.zhanghai.android.libarchive.ArchiveException
 import java.io.Closeable
 import java.io.IOException
 import java.io.InputStream
@@ -18,26 +17,21 @@ class ArchiveReader(pfd: ParcelFileDescriptor) : Closeable {
     private val size = pfd.statSize
     private val address = Os.mmap(0, size, OsConstants.PROT_READ, OsConstants.MAP_PRIVATE, pfd.fileDescriptor, 0)
     private val mapping = SharedResource { Os.munmap(address, size) }
+    private val finder = EntryFinder(
+        open = ::open,
+        next = { it.getNextEntry()?.name },
+        close = ArchiveInputStream::close,
+    )
 
     fun <T> useEntries(block: (Sequence<ArchiveEntry>) -> T): T = open().use {
         block(generateSequence { it.getNextEntry() })
     }
 
     fun getInputStream(entryName: String): InputStream? {
-        val archive = open()
-        try {
-            while (true) {
-                val entry = archive.getNextEntry() ?: break
-                if (entry.name == entryName) {
-                    return archive
-                }
-            }
-        } catch (e: ArchiveException) {
-            archive.close()
-            throw e
+        val found = finder.find(entryName) ?: return null
+        return EntryInputStream(found.archive) { isIntact ->
+            if (isIntact) finder.putAside(found) else found.archive.close()
         }
-        archive.close()
-        return null
     }
 
     private fun open(): ArchiveInputStream {
@@ -51,6 +45,7 @@ class ArchiveReader(pfd: ParcelFileDescriptor) : Closeable {
     }
 
     override fun close() {
+        finder.close()
         mapping.close()
     }
 }

@@ -250,7 +250,7 @@ private fun Stack(
                     .background(SceneColors.Wall.copy(alpha = 0.5f)),
             )
         }
-        CornerBox(text = numbers, isRead = stack.isRead)
+        NumberTag(text = numbers, isRead = stack.isRead, style = style)
         when {
             stack.isSelected -> {
                 Box(
@@ -258,11 +258,16 @@ private fun Stack(
                         .fillMaxSize()
                         .border(3.dp, SceneColors.Blue, Corners.Print),
                 )
-                RackBadge(icon = MaterialSymbols.Rounded.Check, style = style)
+                RackBadge(icon = MaterialSymbols.Rounded.Check, style = style, isOnTop = true)
             }
-            stack.issues.fastAny { it.isDownloading() } -> BusyBadge(style)
+            stack.issues.fastAny { it.isDownloading() } -> BusyBadge()
             stack.issues.fastAll { it.downloadStateProvider() == Download.State.DOWNLOADED } -> {
-                RackBadge(icon = MaterialSymbols.Rounded.Download, style = style, color = SceneColors.InkSoft)
+                RackBadge(
+                    icon = MaterialSymbols.Rounded.Download,
+                    style = style,
+                    color = SceneColors.InkSoft,
+                    isOnTop = true,
+                )
             }
         }
     }
@@ -272,13 +277,14 @@ private fun UpdatesItem.isDownloading(): Boolean {
     return downloadStateProvider().let { it == Download.State.QUEUE || it == Download.State.DOWNLOADING }
 }
 
-/** The number in the top corner, where comics have always had it. */
+/** Which issue it is, low down, where neither the comic's name nor the wire is in the way. */
 @Composable
-private fun BoxScope.CornerBox(text: String, isRead: Boolean) {
+private fun BoxScope.NumberTag(text: String, isRead: Boolean, style: RackStyle) {
     Text(
         text = text,
         modifier = Modifier
-            .align(Alignment.TopStart)
+            .align(Alignment.BottomEnd)
+            .offset(y = (-19).dp * style.scale)
             .background(if (isRead) Color.White else SceneColors.Blue)
             .padding(horizontal = 5.dp, vertical = 1.5.dp),
         color = if (isRead) SceneColors.InkMuted else Color.White,
@@ -289,11 +295,11 @@ private fun BoxScope.CornerBox(text: String, isRead: Boolean) {
 }
 
 @Composable
-private fun BoxScope.BusyBadge(style: RackStyle) {
+private fun BoxScope.BusyBadge() {
     CircularProgressIndicator(
         modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .offset(x = 4.dp, y = (-19).dp * style.scale)
+            .align(Alignment.TopEnd)
+            .offset(x = 4.dp, y = (-4).dp)
             .size(Space.Wide)
             .shadow(2.dp, Corners.Button)
             .background(Color.White, Corners.Button)
@@ -366,7 +372,10 @@ private fun Header(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = stringResource(MR.strings.new_issues_checked, relativeTimeSpanString(lastUpdated)),
+                text = when {
+                    lastUpdated <= 0L -> stringResource(MR.strings.new_issues_never_checked)
+                    else -> stringResource(MR.strings.new_issues_checked, relativeTimeSpanString(lastUpdated))
+                },
                 color = SceneColors.InkMuted,
                 style = Print.Tag,
                 maxLines = 1,

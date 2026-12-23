@@ -236,15 +236,24 @@ internal fun RackComic(
     }
 }
 
-/** A round sticker, clear of the wire along the front of the rack. */
+/**
+ * A round sticker, clear of the wire along the front of the rack.
+ *
+ * @param isOnTop puts it in the top corner, for comics that have something in the bottom one.
+ */
 @Composable
-internal fun BoxScope.RackBadge(icon: ImageVector, style: RackStyle, color: Color = SceneColors.Blue) {
+internal fun BoxScope.RackBadge(
+    icon: ImageVector,
+    style: RackStyle,
+    color: Color = SceneColors.Blue,
+    isOnTop: Boolean = false,
+) {
     Icon(
         imageVector = icon,
         contentDescription = null,
         modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .offset(x = 4.dp, y = (-19).dp * style.scale)
+            .align(if (isOnTop) Alignment.TopEnd else Alignment.BottomEnd)
+            .offset(x = 4.dp, y = if (isOnTop) (-4).dp else (-19).dp * style.scale)
             .size(Space.Wide)
             .shadow(2.dp, Corners.Button)
             .background(color, Corners.Button)

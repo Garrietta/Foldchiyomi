@@ -54,9 +54,10 @@
     <string name="pile_go_on">Go on reading %1$s, %2$s</string>
     <string name="pile_next">%1$s is next</string>
     <string name="pile_leave_it">Let go to leave them all where they are</string>
-    <string name="pile_explained">What you’re reading waits here. Tap to go on, or slide across and let go on another one.</string>
+    <string name="pile_explained">What you’re reading. Tap to go on, slide to choose.</string>
     <string name="pile_take_off">Take off the pile</string>
     <string name="new_issues_checked">Checked %1$s</string>
+    <string name="new_issues_never_checked">Not checked yet</string>
     <string name="new_issues_none">Nothing new yet. When an issue comes out of a comic in your library, it goes here.</string>
     <string name="new_issues_look">Look for new issues</string>
     <string name="new_issues_filtered_out">Nothing here matches the filter</string>

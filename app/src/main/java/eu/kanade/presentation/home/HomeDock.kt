@@ -139,19 +139,18 @@ fun HomeDock(
     }
 }
 
-/** A note stuck above the pile, the first time there is one. */
+/** A note stuck above the pile, the first time there is one. Low enough not to cover the buttons above it. */
 @Composable
 private fun PileNote() {
     Text(
         text = stringResource(MR.strings.pile_explained),
         modifier = Modifier
-            .padding(bottom = Space.Edge)
-            .widthIn(max = 260.dp)
+            .padding(bottom = Space.Small)
             .shadow(6.dp, Corners.Card)
             .drawBehind { drawRect(SceneColors.Paper) }
-            .padding(horizontal = Space.Medium, vertical = Space.Near),
+            .padding(horizontal = Space.Near, vertical = Space.Small),
         color = SceneColors.Ink,
-        style = Print.Detail,
+        style = Print.Tag,
     )
 }
 

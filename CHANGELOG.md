@@ -5,19 +5,31 @@ All notable changes to Foldchiyomi are documented here. For the changes it inher
 ## [v1.8.2] - Unreleased
 
 ### Added
+- **The reading pile.** What you're reading stands next to the bar on every page, with the last one in front. Tap it and you're back on the page where you stopped. Slide across the pile, or tap the ones behind, to choose another; let go to read it, or move your finger up to leave them all. **⋮ → Take off the pile** puts one away until you read it again.
+- **New issues hang on a rack of their own,** a shelf for each day, with several issues of a comic together. On the open phone the one you tap is held up on the left. Upcoming issues are behind the calendar.
+- **Something to go on with after the last issue.** Past the last page of the newest issue the reader says when the next one is likely, and shows the rest of your pile.
 - **Your library is a bookcase.** What you're reading faces out, everything else shows its spine in the colour of its cover, and a longer series makes a thicker book. Tap a comic to take it off the shelf: on the open phone it's in your hand on the left page, with Read, All issues and the rest under it; on the cover screen it's held up in front of the shelf. The old grids and the list are still under Filter, sort and view.
 - **Every source is a shop.** They stand along a street with their newest comics in the window, one for what's on the phone and an empty one at the end for the next source. Inside, comics hang on a wire wall, new arrivals first. Take one down to see how many issues it has and add it to your library.
 - **Sort with Gemini.** With a Gemini API key of your own (Settings → Library), Gemini arranges the whole library on shelves by itself and finds a place for every comic you add later. Comics you move by hand stay where you put them, and a sort can be undone.
 
 ### Changed
-- **One floating bar for getting around,** on both screens: Library, Stores, New issues and More. History is under More, and extensions and migration are under Stores → ⋮ → Manage sources.
+- **One floating bar for getting around,** on both screens: Library, Stores, New issues and More. History is under More, or next to it on the open phone, and extensions and migration are under Stores → ⋮ → Manage sources.
 - **A series opens like a comic:** the cover turns back, and inside are the title page with everything you can do with it, and the issues. The pages meet at the fold.
 - **The reader's buttons are split into two groups**, one for each thumb, with labels and a switch for bubble zoom.
 - **Neutral colours with one blue.** The default theme no longer follows the wallpaper; pick Dynamic in Settings → Appearance for that.
 - **Made for comics:** left to right is the default, the reader no longer asks for a direction, and chapters are called issues. The settings for both are still there.
-- **New icon:** an open spread of comic panels with the page turning.
+- **New icon:** the reading pile, with one comic being pulled out. The others that were drawn are in `art/logos`.
+- **The tap zones** shown the first time you open the reader are grey and blue instead of red, orange and green.
 
 ### Fixed
+- **Folding or opening the phone started the app's screen over.** The library, stores and series pages now rearrange themselves in place and keep where you were.
+- **The page you stopped on could be saved wrong** after turning pages quickly, because an earlier page could be written last.
+- **A crash when leaving a comic archive** while one of its pages was still being decoded.
+- **Comic archives were read from the start again for every page,** which made later pages of a .cbr slow to appear. The next page now carries on where the last one ended.
+- **"Volume 10" came before "Volume 2"** when sorting by title.
+- **Opening another comic while one was open did nothing,** for example from a notification about a new issue.
+- **Pages were fetched one at a time** when reading online; now two, and the page cache makes room for more than one large issue.
+- **Downloads** no longer retry pages the source says don't exist, and list the folder once instead of once per page.
 - **The cover on the cover screen crashed the reader** when the phone took the outer screen back and offered it again, as around the notification shade or an app switch: the new window sometimes came before its display. It is now tried again a moment later instead.
 
 ## [v1.8.1] - 2026-10-27
