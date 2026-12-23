@@ -269,6 +269,7 @@ private suspend fun PointerInputScope.slideAlong(
             if (moved.getDistance() > viewConfiguration.touchSlop) isSlowTap = false
             // Any longer and it was to see the name
             if (millis > viewConfiguration.longPressTimeoutMillis) isSlowTap = false
+            slide.follow(change.position, farAbove)
             if (isUp) {
                 // A flick can be over in so few events that there's little to tell its speed at the end by
                 val overall = moved.x * 1000 / millis.coerceAtLeast(1)
@@ -276,7 +277,6 @@ private suspend fun PointerInputScope.slideAlong(
                 chosen = slide.chosen(from, speed, FLICK_SPEED.toPx())
                 break
             }
-            slide.follow(change.position, farAbove)
         }
     } finally {
         slide.letGo()
