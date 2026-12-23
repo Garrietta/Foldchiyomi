@@ -30,6 +30,7 @@ fun BrowseSourceToolbar(
     source: Source?,
     displayMode: LibraryDisplayMode,
     onDisplayModeChange: (LibraryDisplayMode) -> Unit,
+    onShowStoreWall: () -> Unit,
     navigateUp: () -> Unit,
     onWebViewClick: () -> Unit,
     onHelpClick: () -> Unit,
@@ -95,6 +96,13 @@ fun BrowseSourceToolbar(
                 expanded = selectingDisplayMode,
                 onDismissRequest = { selectingDisplayMode = false },
             ) {
+                RadioMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_display_store_wall)) },
+                    isChecked = false,
+                ) {
+                    selectingDisplayMode = false
+                    onShowStoreWall()
+                }
                 RadioMenuItem(
                     text = { Text(text = stringResource(MR.strings.action_display_comfortable_grid)) },
                     isChecked = displayMode == LibraryDisplayMode.ComfortableGrid,

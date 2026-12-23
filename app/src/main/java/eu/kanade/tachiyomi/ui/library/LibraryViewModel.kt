@@ -27,6 +27,8 @@ import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -70,8 +72,6 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.domain.track.interactor.GetTracksPerManga
 import tachiyomi.domain.track.model.Track
 import tachiyomi.source.local.isLocal
-import kotlin.random.Random
-import kotlin.time.Duration.Companion.seconds
 
 @Inject
 @ViewModelKey
@@ -705,11 +705,10 @@ class LibraryViewModel(
         libraryPreferences.lastUsedCategory.set(index.coerceIn(0, lastIndex))
     }
 
-    fun openChangeCategoryDialog() {
-        viewModelScope.launchIO {
-            // Create a copy of selected manga
-            val mangaList = selectedManga
+    fun openChangeCategoryDialog() = openChangeCategoryDialog(selectedManga)
 
+    fun openChangeCategoryDialog(mangaList: List<Manga>) {
+        viewModelScope.launchIO {
             // Hide the default category because it has a different behavior than the ones from db.
             val categories = state.value.displayedCategories.filter { it.id != 0L }
 
@@ -729,8 +728,10 @@ class LibraryViewModel(
         }
     }
 
-    fun openDeleteMangaDialog() {
-        dialog.update { Dialog.DeleteManga(selectedManga) }
+    fun openDeleteMangaDialog() = openDeleteMangaDialog(selectedManga)
+
+    fun openDeleteMangaDialog(mangaList: List<Manga>) {
+        dialog.update { Dialog.DeleteManga(mangaList) }
     }
 
     fun closeDialog() {

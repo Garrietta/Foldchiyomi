@@ -229,17 +229,26 @@ private fun ColumnScope.DisplayPage(
     viewModel: LibrarySettingsViewModel,
 ) {
     val displayMode by viewModel.libraryPreferences.displayMode.collectAsState()
+    val showBookshelf by viewModel.libraryPreferences.showBookshelf.collectAsState()
     SettingsChipRow(MR.strings.action_display_mode) {
+        FilterChip(
+            selected = showBookshelf,
+            onClick = { viewModel.libraryPreferences.showBookshelf.set(true) },
+            label = { Text(stringResource(MR.strings.action_display_bookshelf)) },
+        )
         displayModes.map { (titleRes, mode) ->
             FilterChip(
-                selected = displayMode == mode,
-                onClick = { viewModel.setDisplayMode(mode) },
+                selected = !showBookshelf && displayMode == mode,
+                onClick = {
+                    viewModel.libraryPreferences.showBookshelf.set(false)
+                    viewModel.setDisplayMode(mode)
+                },
                 label = { Text(stringResource(titleRes)) },
             )
         }
     }
 
-    if (displayMode != LibraryDisplayMode.List) {
+    if (!showBookshelf && displayMode != LibraryDisplayMode.List) {
         val configuration = LocalConfiguration.current
         val columnPreference = remember {
             if (configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {

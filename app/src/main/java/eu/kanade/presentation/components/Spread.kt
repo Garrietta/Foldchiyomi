@@ -43,17 +43,14 @@ fun Modifier.spineShadow(atEnd: Boolean): Modifier = drawWithContent {
 /** Both pages behind a toolbar that runs across them, so that it doesn't read as a band over the fold. */
 @Composable
 fun Modifier.spreadBackground(): Modifier {
-    val firstPage = MaterialTheme.colorScheme.surfaceContainer
-    val secondPage = MaterialTheme.colorScheme.background
+    val page = MaterialTheme.colorScheme.background
     return drawBehind {
         val pageWidth = min(size.width / 2f, SpreadMaxFirstPageWidth.toPx())
         val shadowWidth = SpineShadowWidth.toPx()
         val ltr = layoutDirection == LayoutDirection.Ltr
         val fold = if (ltr) pageWidth else size.width - pageWidth
-        val firstLeft = if (ltr) 0f else fold
         val shadowLeft = if (ltr) fold - shadowWidth else fold
-        drawRect(secondPage)
-        drawRect(firstPage, topLeft = Offset(firstLeft, 0f), size = Size(pageWidth, size.height))
+        drawRect(page)
         drawRect(
             brush = spineBrush(left = shadowLeft, width = shadowWidth, towardsRight = ltr),
             topLeft = Offset(shadowLeft, 0f),

@@ -10,12 +10,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
-import eu.kanade.presentation.theme.DisplayFontFamily
+import eu.kanade.presentation.scene.SceneWidth
+import eu.kanade.presentation.scene.drawSceneTiles
+import eu.kanade.presentation.scene.rememberSceneImage
+import eu.kanade.presentation.scene.sceneCount
+import eu.kanade.tachiyomi.R
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
@@ -40,12 +51,14 @@ fun LibraryToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
+    isOnBookcase: Boolean = false,
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
         onClickUnselectAll = onClickUnselectAll,
         onClickSelectAll = onClickSelectAll,
         onClickInvertSelection = onClickInvertSelection,
+        isOnBookcase = isOnBookcase,
     )
     else -> LibraryRegularToolbar(
         title = title,
@@ -57,6 +70,7 @@ fun LibraryToolbar(
         onClickGlobalUpdate = onClickGlobalUpdate,
         onClickOpenRandomManga = onClickOpenRandomManga,
         scrollBehavior = scrollBehavior,
+        isOnBookcase = isOnBookcase,
     )
 }
 
@@ -71,14 +85,17 @@ private fun LibraryRegularToolbar(
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomManga: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
+    isOnBookcase: Boolean,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
+        modifier = if (isOnBookcase) Modifier.bookcaseRail() else Modifier,
+        backgroundColor = Color.Transparent.takeIf { isOnBookcase },
         titleContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title.text,
-                    fontFamily = DisplayFontFamily,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     modifier = Modifier.weight(1f, false),
                     overflow = TextOverflow.Ellipsis,
@@ -98,12 +115,20 @@ private fun LibraryRegularToolbar(
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
                 listOf(
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_filter),
-                        icon = MaterialSymbols.Rounded.FilterList,
-                        iconTint = filterTint,
-                        onClick = onClickFilter,
-                    ),
+                    // Out of the way on the bookcase, unless it explains why comics are missing
+                    if (isOnBookcase && !hasFilters) {
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.action_filter_sort_view),
+                            onClick = onClickFilter,
+                        )
+                    } else {
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_filter),
+                            icon = MaterialSymbols.Rounded.FilterList,
+                            iconTint = filterTint,
+                            onClick = onClickFilter,
+                        )
+                    },
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_update_library),
                         onClick = onClickGlobalUpdate,
@@ -129,8 +154,11 @@ private fun LibrarySelectionToolbar(
     onClickUnselectAll: () -> Unit,
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
+    isOnBookcase: Boolean,
 ) {
     AppBar(
+        modifier = if (isOnBookcase) Modifier.bookcaseRail() else Modifier,
+        backgroundColor = Color.Transparent.takeIf { isOnBookcase },
         titleContent = { Text(text = "$selectedCount") },
         actions = {
             AppBarActions(
@@ -152,6 +180,27 @@ private fun LibrarySelectionToolbar(
         onCancelActionMode = onClickUnselectAll,
     )
 }
+
+/** The top of the bookcase, which stays put while the shelves scroll under it. */
+@Composable
+private fun Modifier.bookcaseRail(): Modifier {
+    val scene = rememberSceneImage(R.drawable.scene_shelf_ledge)
+    return clipToBounds().drawBehind {
+        val width = size.width / sceneCount(size.width.toDp().value)
+        val railTop = RailInScene.toPx() * width / SceneWidth.toPx()
+        // Lined up with the bottom edge, where the front of the board is
+        drawSceneTiles(image = scene, tileWidth = width, top = size.height - railTop)
+        val edge = 3.dp.toPx()
+        drawRect(
+            color = Color.Black.copy(alpha = 0.35f),
+            topLeft = Offset(0f, size.height - edge),
+            size = Size(size.width, edge),
+        )
+    }
+}
+
+/** Where the wood of the ledge stops, down from the top of the picture. */
+private val RailInScene = 646.dp
 
 @Immutable
 data class LibraryToolbarTitle(

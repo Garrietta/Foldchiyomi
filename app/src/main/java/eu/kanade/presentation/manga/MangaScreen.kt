@@ -2,7 +2,6 @@ package eu.kanade.presentation.manga
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,23 +16,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,33 +47,42 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastMap
 import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.components.spineShadow
 import eu.kanade.presentation.components.spreadBackground
+import eu.kanade.presentation.components.spreadPageWidth
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
+import eu.kanade.presentation.manga.components.ComicOptions
+import eu.kanade.presentation.manga.components.ComicTitle
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
-import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
 import eu.kanade.presentation.manga.components.MangaChapterListItem
-import eu.kanade.presentation.manga.components.MangaInfoBox
 import eu.kanade.presentation.manga.components.MangaToolbar
 import eu.kanade.presentation.manga.components.MissingChapterCountListItem
+import eu.kanade.presentation.manga.components.TurningCover
+import eu.kanade.presentation.scene.PaperTheme
+import eu.kanade.presentation.scene.SystemBarIconsEffect
+import eu.kanade.presentation.scene.issueLabel
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.download.model.Download
-import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import eu.kanade.tachiyomi.ui.manga.MangaViewModel
+import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import kotlin.time.Instant
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.service.missingChaptersCount
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.domain.source.model.StubSource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.TwoPanelBox
@@ -78,9 +90,7 @@ import tachiyomi.presentation.core.components.VerticalFastScroller
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.isLocal
-import kotlin.time.Instant
 
 @Composable
 fun MangaScreen(
@@ -88,6 +98,8 @@ fun MangaScreen(
     snackbarHostState: SnackbarHostState,
     nextUpdate: Instant?,
     isTabletUi: Boolean,
+    /** Whether the comic was in hand a moment ago, so that its cover is still to be turned. */
+    opensFromCover: Boolean,
     chapterSwipeStartAction: LibraryPreferences.ChapterSwipeAction,
     chapterSwipeEndAction: LibraryPreferences.ChapterSwipeAction,
     navigateUp: () -> Unit,
@@ -138,80 +150,101 @@ fun MangaScreen(
         }
     }
 
-    if (!isTabletUi) {
-        MangaScreenSmallImpl(
-            state = state,
-            snackbarHostState = snackbarHostState,
-            nextUpdate = nextUpdate,
-            chapterSwipeStartAction = chapterSwipeStartAction,
-            chapterSwipeEndAction = chapterSwipeEndAction,
-            navigateUp = navigateUp,
-            onChapterClicked = onChapterClicked,
-            onDownloadChapter = onDownloadChapter,
-            onAddToLibraryClicked = onAddToLibraryClicked,
-            onWebViewClicked = onWebViewClicked,
-            onWebViewLongClicked = onWebViewLongClicked,
-            onTrackingClicked = onTrackingClicked,
-            onTagSearch = onTagSearch,
-            onCopyTagToClipboard = onCopyTagToClipboard,
-            onFilterClicked = onFilterButtonClicked,
-            onRefresh = onRefresh,
-            onContinueReading = onContinueReading,
-            onSearch = onSearch,
-            onCoverClicked = onCoverClicked,
-            onShareClicked = onShareClicked,
-            onDownloadActionClicked = onDownloadActionClicked,
-            onEditCategoryClicked = onEditCategoryClicked,
-            onEditIntervalClicked = onEditFetchIntervalClicked,
-            onMigrateClicked = onMigrateClicked,
-            onEditNotesClicked = onEditNotesClicked,
-            onMultiBookmarkClicked = onMultiBookmarkClicked,
-            onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
-            onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
-            onMultiDeleteClicked = onMultiDeleteClicked,
-            onChapterSwipe = onChapterSwipe,
-            onChapterSelected = onChapterSelected,
-            onAllChapterSelected = onAllChapterSelected,
-            onInvertSelection = onInvertSelection,
-        )
-    } else {
-        MangaScreenLargeImpl(
-            state = state,
-            snackbarHostState = snackbarHostState,
-            chapterSwipeStartAction = chapterSwipeStartAction,
-            chapterSwipeEndAction = chapterSwipeEndAction,
-            nextUpdate = nextUpdate,
-            navigateUp = navigateUp,
-            onChapterClicked = onChapterClicked,
-            onDownloadChapter = onDownloadChapter,
-            onAddToLibraryClicked = onAddToLibraryClicked,
-            onWebViewClicked = onWebViewClicked,
-            onWebViewLongClicked = onWebViewLongClicked,
-            onTrackingClicked = onTrackingClicked,
-            onTagSearch = onTagSearch,
-            onCopyTagToClipboard = onCopyTagToClipboard,
-            onFilterButtonClicked = onFilterButtonClicked,
-            onRefresh = onRefresh,
-            onContinueReading = onContinueReading,
-            onSearch = onSearch,
-            onCoverClicked = onCoverClicked,
-            onShareClicked = onShareClicked,
-            onDownloadActionClicked = onDownloadActionClicked,
-            onEditCategoryClicked = onEditCategoryClicked,
-            onEditIntervalClicked = onEditFetchIntervalClicked,
-            onMigrateClicked = onMigrateClicked,
-            onEditNotesClicked = onEditNotesClicked,
-            onMultiBookmarkClicked = onMultiBookmarkClicked,
-            onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
-            onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
-            onMultiDeleteClicked = onMultiDeleteClicked,
-            onChapterSwipe = onChapterSwipe,
-            onChapterSelected = onChapterSelected,
-            onAllChapterSelected = onAllChapterSelected,
-            onInvertSelection = onInvertSelection,
-        )
+    SystemBarIconsEffect(dark = true)
+    PaperTheme {
+        Box {
+            if (!isTabletUi) {
+                MangaScreenSmallImpl(
+                    state = state,
+                    snackbarHostState = snackbarHostState,
+                    nextUpdate = nextUpdate,
+                    chapterSwipeStartAction = chapterSwipeStartAction,
+                    chapterSwipeEndAction = chapterSwipeEndAction,
+                    navigateUp = navigateUp,
+                    onChapterClicked = onChapterClicked,
+                    onDownloadChapter = onDownloadChapter,
+                    onAddToLibraryClicked = onAddToLibraryClicked,
+                    onWebViewClicked = onWebViewClicked,
+                    onWebViewLongClicked = onWebViewLongClicked,
+                    onTrackingClicked = onTrackingClicked,
+                    onTagSearch = onTagSearch,
+                    onCopyTagToClipboard = onCopyTagToClipboard,
+                    onFilterClicked = onFilterButtonClicked,
+                    onRefresh = onRefresh,
+                    onContinueReading = onContinueReading,
+                    onSearch = onSearch,
+                    onCoverClicked = onCoverClicked,
+                    onShareClicked = onShareClicked,
+                    onDownloadActionClicked = onDownloadActionClicked,
+                    onEditCategoryClicked = onEditCategoryClicked,
+                    onEditIntervalClicked = onEditFetchIntervalClicked,
+                    onMigrateClicked = onMigrateClicked,
+                    onEditNotesClicked = onEditNotesClicked,
+                    onMultiBookmarkClicked = onMultiBookmarkClicked,
+                    onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
+                    onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
+                    onMultiDeleteClicked = onMultiDeleteClicked,
+                    onChapterSwipe = onChapterSwipe,
+                    onChapterSelected = onChapterSelected,
+                    onAllChapterSelected = onAllChapterSelected,
+                    onInvertSelection = onInvertSelection,
+                )
+            } else {
+                MangaScreenLargeImpl(
+                    state = state,
+                    snackbarHostState = snackbarHostState,
+                    chapterSwipeStartAction = chapterSwipeStartAction,
+                    chapterSwipeEndAction = chapterSwipeEndAction,
+                    nextUpdate = nextUpdate,
+                    navigateUp = navigateUp,
+                    onChapterClicked = onChapterClicked,
+                    onDownloadChapter = onDownloadChapter,
+                    onAddToLibraryClicked = onAddToLibraryClicked,
+                    onWebViewClicked = onWebViewClicked,
+                    onWebViewLongClicked = onWebViewLongClicked,
+                    onTrackingClicked = onTrackingClicked,
+                    onTagSearch = onTagSearch,
+                    onCopyTagToClipboard = onCopyTagToClipboard,
+                    onFilterButtonClicked = onFilterButtonClicked,
+                    onRefresh = onRefresh,
+                    onContinueReading = onContinueReading,
+                    onSearch = onSearch,
+                    onCoverClicked = onCoverClicked,
+                    onShareClicked = onShareClicked,
+                    onDownloadActionClicked = onDownloadActionClicked,
+                    onEditCategoryClicked = onEditCategoryClicked,
+                    onEditIntervalClicked = onEditFetchIntervalClicked,
+                    onMigrateClicked = onMigrateClicked,
+                    onEditNotesClicked = onEditNotesClicked,
+                    onMultiBookmarkClicked = onMultiBookmarkClicked,
+                    onMultiMarkAsReadClicked = onMultiMarkAsReadClicked,
+                    onMarkPreviousAsReadClicked = onMarkPreviousAsReadClicked,
+                    onMultiDeleteClicked = onMultiDeleteClicked,
+                    onChapterSwipe = onChapterSwipe,
+                    onChapterSelected = onChapterSelected,
+                    onAllChapterSelected = onAllChapterSelected,
+                    onInvertSelection = onInvertSelection,
+                )
+            }
+
+            if (opensFromCover) {
+                TurningCover(
+                    cover = remember(state.manga.id) { state.manga.asMangaCover() },
+                    modifier = if (isTabletUi) {
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(spreadPageWidth())
+                    } else {
+                        Modifier
+                    },
+                )
+            }
+        }
     }
 }
+
+private val SmallPagePadding = 24.dp
+private val LargePagePadding = 40.dp
 
 @Composable
 private fun MangaScreenSmallImpl(
@@ -329,28 +362,12 @@ private fun MangaScreenSmallImpl(
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
-            val isFABVisible = remember(chapters) {
-                chapters.fastAny { !it.chapter.read } && !isAnySelected
-            }
-            SmallExtendedFloatingActionButton(
-                text = {
-                    val isReading = remember(state.chapters) {
-                        state.chapters.fastAny { it.chapter.read }
-                    }
-                    Text(
-                        text = stringResource(if (isReading) MR.strings.action_resume else MR.strings.action_start),
-                    )
-                },
-                icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
+            ReadButton(
+                state = state,
+                isVisible = !isAnySelected,
                 onClick = onContinueReading,
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                expanded = chapterListState.shouldExpandFAB(),
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = isFABVisible,
-                    alignment = Alignment.BottomEnd,
-                ),
             )
         },
     ) { contentPadding ->
@@ -381,32 +398,17 @@ private fun MangaScreenSmallImpl(
                         key = MangaScreenItem.INFO_BOX,
                         contentType = MangaScreenItem.INFO_BOX,
                     ) {
-                        MangaInfoBox(
-                            isTabletUi = false,
-                            appBarPadding = topPadding,
+                        ComicTitle(
                             manga = state.manga,
-                            source = remember { state.source },
-                            isStubSource = remember { state.source is StubSource },
-                            onCoverClick = onCoverClicked,
-                            doSearch = onSearch,
-                        )
-                    }
-
-                    item(
-                        key = MangaScreenItem.ACTION_ROW,
-                        contentType = MangaScreenItem.ACTION_ROW,
-                    ) {
-                        MangaActionRow(
-                            favorite = state.manga.favorite,
-                            trackingCount = state.trackingCount,
-                            nextUpdate = nextUpdate,
-                            isUserIntervalMode = state.manga.fetchInterval < 0,
-                            onAddToLibraryClicked = onAddToLibraryClicked,
-                            onWebViewClicked = onWebViewClicked,
-                            onWebViewLongClicked = onWebViewLongClicked,
-                            onTrackingClicked = onTrackingClicked,
-                            onEditIntervalClicked = onEditIntervalClicked,
-                            onEditCategory = onEditCategoryClicked,
+                            source = state.source,
+                            isStubSource = state.source is StubSource,
+                            isLarge = false,
+                            onSearch = onSearch,
+                            modifier = Modifier.padding(
+                                start = SmallPagePadding,
+                                top = topPadding + 4.dp,
+                                end = SmallPagePadding,
+                            ),
                         )
                     }
 
@@ -422,6 +424,28 @@ private fun MangaScreenSmallImpl(
                             onTagSearch = onTagSearch,
                             onCopyTagToClipboard = onCopyTagToClipboard,
                             onEditNotes = onEditNotesClicked,
+                            horizontalPadding = SmallPagePadding,
+                        )
+                    }
+
+                    item(
+                        key = MangaScreenItem.ACTION_ROW,
+                        contentType = MangaScreenItem.ACTION_ROW,
+                    ) {
+                        ComicOptions(
+                            favorite = state.manga.favorite,
+                            trackingCount = state.trackingCount,
+                            nextUpdate = nextUpdate,
+                            isUserIntervalMode = state.manga.fetchInterval < 0,
+                            onAddToLibraryClicked = onAddToLibraryClicked,
+                            onWebViewClicked = onWebViewClicked,
+                            onWebViewLongClicked = onWebViewLongClicked,
+                            onTrackingClicked = onTrackingClicked,
+                            onEditIntervalClicked = onEditIntervalClicked,
+                            onEditCategory = onEditCategoryClicked,
+                            onCoverClicked = onCoverClicked,
+                            onEditNotesClicked = onEditNotesClicked,
+                            modifier = Modifier.padding(horizontal = SmallPagePadding - 8.dp),
                         )
                     }
 
@@ -435,8 +459,10 @@ private fun MangaScreenSmallImpl(
                         ChapterHeader(
                             enabled = !isAnySelected,
                             chapterCount = chapters.size,
+                            unreadCount = chapters.count { !it.chapter.read },
                             missingChapterCount = missingChapterCount,
                             onClick = onFilterClicked,
+                            horizontalPadding = SmallPagePadding,
                         )
                     }
 
@@ -450,6 +476,7 @@ private fun MangaScreenSmallImpl(
                         onDownloadChapter = onDownloadChapter,
                         onChapterSelected = onChapterSelected,
                         onChapterSwipe = onChapterSwipe,
+                        horizontalPadding = SmallPagePadding,
                     )
                 }
             }
@@ -575,29 +602,10 @@ fun MangaScreenLargeImpl(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            val isFABVisible = remember(chapters) {
-                chapters.fastAny { !it.chapter.read } && !isAnySelected
-            }
-            SmallExtendedFloatingActionButton(
-                text = {
-                    val isReading = remember(state.chapters) {
-                        state.chapters.fastAny { it.chapter.read }
-                    }
-                    Text(
-                        text = stringResource(
-                            if (isReading) MR.strings.action_resume else MR.strings.action_start,
-                        ),
-                    )
-                },
-                icon = { Icon(imageVector = MaterialSymbols.RoundedFilled.PlayArrow, contentDescription = null) },
+            ReadButton(
+                state = state,
+                isVisible = !isAnySelected,
                 onClick = onContinueReading,
-                containerColor = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                expanded = chapterListState.shouldExpandFAB(),
-                modifier = Modifier.animateFloatingActionButton(
-                    visible = isFABVisible,
-                    alignment = Alignment.BottomEnd,
-                ),
             )
         },
     ) { contentPadding ->
@@ -620,21 +628,34 @@ fun MangaScreenLargeImpl(
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
                             .spineShadow(atEnd = true)
                             .verticalScroll(rememberScrollState())
                             .padding(bottom = contentPadding.calculateBottomPadding()),
                     ) {
-                        MangaInfoBox(
-                            isTabletUi = true,
-                            appBarPadding = contentPadding.calculateTopPadding(),
+                        ComicTitle(
                             manga = state.manga,
-                            source = remember { state.source },
-                            isStubSource = remember { state.source is StubSource },
-                            onCoverClick = onCoverClicked,
-                            doSearch = onSearch,
+                            source = state.source,
+                            isStubSource = state.source is StubSource,
+                            isLarge = true,
+                            onSearch = onSearch,
+                            modifier = Modifier.padding(
+                                start = LargePagePadding,
+                                top = contentPadding.calculateTopPadding() + 4.dp,
+                                end = LargePagePadding,
+                            ),
                         )
-                        MangaActionRow(
+                        ExpandableMangaDescription(
+                            defaultExpandState = true,
+                            description = state.manga.description,
+                            tagsProvider = { state.manga.genre },
+                            notes = state.manga.notes,
+                            onTagSearch = onTagSearch,
+                            onCopyTagToClipboard = onCopyTagToClipboard,
+                            onEditNotes = onEditNotesClicked,
+                            modifier = Modifier.padding(top = 8.dp),
+                            horizontalPadding = LargePagePadding,
+                        )
+                        ComicOptions(
                             favorite = state.manga.favorite,
                             trackingCount = state.trackingCount,
                             nextUpdate = nextUpdate,
@@ -645,15 +666,9 @@ fun MangaScreenLargeImpl(
                             onTrackingClicked = onTrackingClicked,
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
-                        )
-                        ExpandableMangaDescription(
-                            defaultExpandState = true,
-                            description = state.manga.description,
-                            tagsProvider = { state.manga.genre },
-                            notes = state.manga.notes,
-                            onTagSearch = onTagSearch,
-                            onCopyTagToClipboard = onCopyTagToClipboard,
-                            onEditNotes = onEditNotesClicked,
+                            onCoverClicked = onCoverClicked,
+                            onEditNotesClicked = onEditNotesClicked,
+                            modifier = Modifier.padding(horizontal = LargePagePadding - 8.dp, vertical = 12.dp),
                         )
                     }
                 },
@@ -680,8 +695,10 @@ fun MangaScreenLargeImpl(
                                 ChapterHeader(
                                     enabled = !isAnySelected,
                                     chapterCount = chapters.size,
+                                    unreadCount = chapters.count { !it.chapter.read },
                                     missingChapterCount = missingChapterCount,
                                     onClick = onFilterButtonClicked,
+                                    horizontalPadding = LargePagePadding - 4.dp,
                                 )
                             }
 
@@ -695,6 +712,7 @@ fun MangaScreenLargeImpl(
                                 onDownloadChapter = onDownloadChapter,
                                 onChapterSelected = onChapterSelected,
                                 onChapterSwipe = onChapterSwipe,
+                                horizontalPadding = LargePagePadding - 4.dp,
                             )
                         }
                     }
@@ -703,6 +721,44 @@ fun MangaScreenLargeImpl(
         }
     }
 }
+
+/** Goes on where reading stopped. Gone once there's nothing left to read. */
+@Composable
+private fun ReadButton(
+    state: MangaViewModel.State.Success,
+    isVisible: Boolean,
+    onClick: () -> Unit,
+) {
+    val next = remember(state.chapters, state.manga) { state.chapters.getNextUnread(state.manga) }
+    // Keeps its label while it's on its way out
+    var lastNext by remember { mutableStateOf(next) }
+    LaunchedEffect(next) { if (next != null) lastNext = next }
+    val label = (next ?: lastNext)?.issueLabel()
+    ExtendedFloatingActionButton(
+        onClick = onClick,
+        modifier = Modifier.animateFloatingActionButton(
+            visible = isVisible && next != null,
+            alignment = Alignment.BottomCenter,
+        ),
+        shape = CircleShape,
+        containerColor = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+    ) {
+        Text(
+            text = when {
+                label == null || label.length > LONGEST_LABEL_ON_BUTTON || state.chapters.size == 1 -> {
+                    stringResource(MR.strings.action_read_comic)
+                }
+                else -> stringResource(MR.strings.action_read_issue, label)
+            },
+            modifier = Modifier.padding(horizontal = 20.dp),
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 17.sp,
+        )
+    }
+}
+
+private const val LONGEST_LABEL_ON_BUTTON = 14
 
 @Composable
 private fun SharedMangaBottomActionMenu(
@@ -756,6 +812,7 @@ private fun LazyListScope.sharedChapterItems(
     onDownloadChapter: ((List<ChapterList.Item>, ChapterDownloadAction) -> Unit)?,
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
+    horizontalPadding: Dp,
 ) {
     items(
         items = chapters,
@@ -788,7 +845,7 @@ private fun LazyListScope.sharedChapterItems(
                         .takeIf { !item.chapter.read && it > 0L }
                         ?.let {
                             stringResource(
-                                MR.strings.chapter_progress,
+                                MR.strings.issue_on_page,
                                 it + 1,
                             )
                         },
@@ -821,6 +878,7 @@ private fun LazyListScope.sharedChapterItems(
                     onChapterSwipe = {
                         onChapterSwipe(item, it)
                     },
+                    horizontalPadding = horizontalPadding,
                 )
             }
         }

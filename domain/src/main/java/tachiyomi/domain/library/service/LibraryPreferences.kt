@@ -24,6 +24,9 @@ class LibraryPreferences(
         LibraryDisplayMode.Serializer::deserialize,
     )
 
+    /** The library as a bookcase. [displayMode] says how to show it when this is off. */
+    val showBookshelf: Preference<Boolean> = preferenceStore.getBoolean("pref_library_bookshelf", true)
+
     val sortingMode: Preference<LibrarySort> = preferenceStore.getObjectFromString(
         "library_sorting_mode",
         LibrarySort.default,

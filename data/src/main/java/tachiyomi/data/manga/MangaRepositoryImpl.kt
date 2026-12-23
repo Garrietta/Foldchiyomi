@@ -7,6 +7,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
@@ -21,11 +22,11 @@ import tachiyomi.data.subscribeToOne
 import tachiyomi.data.subscribeToOneOrNull
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.domain.manga.model.MangaRemoteUpdate
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.manga.model.MangaWithChapterCount
 import tachiyomi.domain.manga.repository.MangaRepository
-import kotlin.time.Clock
 
 @Inject
 @SingleIn(AppScope::class)
@@ -86,6 +87,20 @@ class MangaRepositoryImpl(
         return database.mangaQueries
             .getFavoriteBySourceId(sourceId, MangaMapper::mapManga)
             .subscribeToList()
+    }
+
+    override suspend fun getNewestCovers(sourceId: Long, limit: Int): List<MangaCover> {
+        return database.mangaQueries
+            .getNewestCoversBySource(sourceId, limit.toLong()) { id, source, favoriteAt, cover, coverLastModified ->
+                MangaCover(
+                    mangaId = id,
+                    sourceId = source,
+                    isMangaFavorite = favoriteAt != null,
+                    url = cover,
+                    lastModified = coverLastModified,
+                )
+            }
+            .awaitAsList()
     }
 
     override suspend fun getDuplicateLibraryManga(id: Long, title: String): List<MangaWithChapterCount> {

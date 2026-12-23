@@ -26,7 +26,6 @@ import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.screens.EmptyScreen
-import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun LibraryPager(
@@ -37,6 +36,8 @@ fun LibraryPager(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
     getCategoryForPage: (Int) -> Category,
+    showBookshelf: Boolean,
+    heldId: Long?,
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getItemsForCategory: (Category) -> List<LibraryItem>,
@@ -66,6 +67,23 @@ fun LibraryPager(
             return@HorizontalPager
         }
 
+        val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
+        val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
+
+        if (showBookshelf) {
+            Bookshelf(
+                items = items,
+                heldId = heldId,
+                selection = selection,
+                contentPadding = contentPadding,
+                searchQuery = searchQuery,
+                onClick = onClickManga,
+                onLongClick = onLongClickManga,
+                onGlobalSearchClicked = onGlobalSearchClicked,
+            )
+            return@HorizontalPager
+        }
+
         val displayMode by getDisplayMode(page)
         val preferredColumns by if (displayMode != LibraryDisplayMode.List) {
             val configuration = LocalConfiguration.current
@@ -81,9 +99,6 @@ fun LibraryPager(
         } else {
             preferredColumns
         }
-
-        val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
-        val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
 
         when (displayMode) {
             LibraryDisplayMode.List -> {
