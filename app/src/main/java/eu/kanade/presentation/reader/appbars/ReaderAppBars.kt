@@ -82,7 +82,13 @@ fun ReaderAppBars(
     val tabletUi = isTabletUi()
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
-        .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
+        .copy(
+            alpha = when {
+                tabletUi -> 1f
+                isSystemInDarkTheme() -> 0.9f
+                else -> 0.95f
+            },
+        )
 
     Column(modifier = Modifier.fillMaxHeight()) {
         AnimatedVisibility(
