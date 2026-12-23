@@ -186,7 +186,7 @@ if MODE=='flick':
         if m and y and dev is None:dev=blk.split()[0];mx=(int(m[1]),int(y[1]));print('TOUCH',dev,mx,blk[:120].replace(chr(10),' '),flush=True)
     PW,PH=map(int,re.search(r'Physical size: (\d+)x(\d+)',sh('wm size')).groups())
     def raw(x,y,dx,moves,gap):
-        LW,LH=cur;f=min(PW/LW,PH/LH);ox,oy=(PW-LW*f)/2,(PH-LH*f)/2
+        LW,LH=cur[:2];f=min(PW/LW,PH/LH);ox,oy=(PW-LW*f)/2,(PH-LH*f)/2
         X=lambda v:int((ox+v*f)/PW*mx[0]);Y=lambda v:int((oy+v*f)/PH*mx[1])
         ev=lambda *e:b''.join(struct.pack('<qqHHi',0,0,*q) for q in (*e,(0,0,0)))
         fs=[ev((3,0x2f,0),(3,0x39,77),(1,0x14a,1),(3,0x35,X(x)),(3,0x36,Y(y)),(3,0x3a,50))]
