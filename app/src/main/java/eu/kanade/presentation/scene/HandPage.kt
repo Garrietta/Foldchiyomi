@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -210,7 +211,8 @@ fun Modifier.takenFromShelf(key: Any?, isLoose: Boolean = true): Modifier {
             translationY = -26.dp.toPx() * remaining
             rotationZ = 3f * remaining
         }
-        clip = false
+        // A layer of its own would cut off the spine and the shadow, which are drawn past the edges
+        compositingStrategy = CompositingStrategy.ModulateAlpha
     }
 }
 
@@ -303,6 +305,6 @@ private val SceneHeight = 751.dp
 private val LedgeInScene = 456.dp
 
 /** Title, status line and buttons. */
-private val InfoHeight = 124.dp
+private val InfoHeight = 132.dp
 private val SidewaysBelow = 560.dp
 private const val FULL_SCREEN_ZOOM = 1.14f

@@ -24,8 +24,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -535,7 +537,8 @@ fun StoreSearchBar(
     menu: List<WallMenuItem>,
     modifier: Modifier = Modifier,
 ) {
-    var text by remember(query) { mutableStateOf(query.orEmpty()) }
+    val field = remember(query) { TextFieldState(query.orEmpty()) }
+    val text = field.text.toString()
     var showMenu by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     Surface(
@@ -554,30 +557,29 @@ fun StoreSearchBar(
                 onClick = onBack,
             )
             BasicTextField(
-                value = text,
-                onValueChange = { text = it },
+                state = field,
                 modifier = Modifier.weight(1f),
                 textStyle = TextStyle(color = SceneColors.Ink, fontFamily = AppFontFamily, fontSize = 16.sp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        focusManager.clearFocus()
-                        if (text.isBlank()) onClear() else onSearch(text.trim())
-                    },
-                ),
-                singleLine = true,
+                onKeyboardAction = {
+                    focusManager.clearFocus()
+                    if (text.isBlank()) onClear() else onSearch(text.trim())
+                },
+                lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(SceneColors.Blue),
-                decorationBox = { field ->
-                    if (text.isEmpty()) {
-                        Text(
-                            text = stringResource(MR.strings.store_search, storeName),
-                            color = SceneColors.InkMuted,
-                            fontSize = 16.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                decorator = { innerField ->
+                    Box {
+                        if (text.isEmpty()) {
+                            Text(
+                                text = stringResource(MR.strings.store_search, storeName),
+                                color = SceneColors.InkMuted,
+                                fontSize = 16.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        innerField()
                     }
-                    field()
                 },
             )
             if (text.isNotEmpty()) {
@@ -585,7 +587,7 @@ fun StoreSearchBar(
                     icon = MaterialSymbols.Rounded.Close,
                     description = stringResource(MR.strings.action_reset),
                     onClick = {
-                        text = ""
+                        field.clearText()
                         focusManager.clearFocus()
                         onClear()
                     },

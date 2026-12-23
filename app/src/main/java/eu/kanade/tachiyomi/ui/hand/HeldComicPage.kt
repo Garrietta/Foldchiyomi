@@ -203,6 +203,7 @@ fun HeldComicPage(
 
 @Composable
 private fun HeldComic.status(): String? {
+    val nextIssue = next?.issueLabel()
     val page = next?.lastPageRead?.takeIf { it > 0 && !isAllRead }
     val issues = pluralStringResource(MR.plurals.issue_count, total, total)
     val onShelf = manga.favorite
@@ -212,10 +213,10 @@ private fun HeldComic.status(): String? {
         !onShelf -> listOfNotNull(issues, name.years).joinToString()
         isAllRead && isRunning && total > 1 -> stringResource(MR.strings.held_caught_up, total)
         isAllRead -> pluralStringResource(MR.plurals.held_all_read, total, total)
-        page != null && next != null && unread > 1 -> {
-            stringResource(MR.strings.held_on_page_with_more, page + 1, next.issueLabel(), unread)
+        page != null && nextIssue != null && unread > 1 -> {
+            stringResource(MR.strings.held_on_page_with_more, page + 1, nextIssue, unread)
         }
-        page != null && next != null -> stringResource(MR.strings.held_on_page, page + 1, next.issueLabel())
+        page != null && nextIssue != null -> stringResource(MR.strings.held_on_page, page + 1, nextIssue)
         total == 1 -> stringResource(MR.strings.held_not_read)
         else -> stringResource(MR.strings.held_left_to_read, unread, total)
     }

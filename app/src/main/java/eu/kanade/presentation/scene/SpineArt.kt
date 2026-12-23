@@ -61,23 +61,27 @@ data class CoverImage(
     val isMissing: Boolean = false,
 )
 
-/** A cover as large as it is about to be drawn. */
+/**
+ * A cover as large as it is about to be drawn.
+ *
+ * @param forScreen false when it's going to be drawn into another picture first.
+ */
 @Composable
-fun rememberCoverImage(cover: MangaCover, widthPx: Int): CoverImage {
+fun rememberCoverImage(cover: MangaCover, widthPx: Int, forScreen: Boolean = true): CoverImage {
     val context = LocalContext.current
     var state by remember(cover) { mutableStateOf(CoverImage(null)) }
-    LaunchedEffect(cover, widthPx) {
-        val image = loadCover(context, cover, widthPx, forDrawing = true)?.asImageBitmap() ?: state.image
+    LaunchedEffect(cover, widthPx, forScreen) {
+        val image = loadCover(context, cover, widthPx, forScreen)?.asImageBitmap() ?: state.image
         state = CoverImage(image, isMissing = image == null)
     }
     return state
 }
 
-private suspend fun loadCover(context: Context, cover: MangaCover, width: Int, forDrawing: Boolean): Bitmap? {
+private suspend fun loadCover(context: Context, cover: MangaCover, width: Int, forScreen: Boolean): Bitmap? {
     val request = ImageRequest.Builder(context)
         .data(cover)
         .size(width, width * 3 / 2)
-        .allowHardware(forDrawing)
+        .allowHardware(forScreen)
         .build()
     return withContext(Dispatchers.IO) { context.imageLoader.execute(request).image?.toBitmap() }
 }
@@ -105,7 +109,7 @@ private object SpineArtStore {
     }
 
     suspend fun load(context: Context, key: String, cover: MangaCover): SpineArt? {
-        val bitmap = loadCover(context, cover, COVER_WIDTH, forDrawing = false) ?: return null
+        val bitmap = loadCover(context, cover, COVER_WIDTH, forScreen = false) ?: return null
         return withContext(Dispatchers.Default) {
             val color = mainColor(bitmap) ?: plainColors.first()
             colors(context).edit { putInt(cover.mangaId.toString(), color.toArgb()) }
