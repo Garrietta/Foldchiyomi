@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [perf, perfb]
+        mode: [dock]
     steps:
       - uses: actions/checkout@v4
       - name: Get APK

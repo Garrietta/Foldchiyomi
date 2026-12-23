@@ -165,6 +165,32 @@ if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='read':size(*OPEN);read('open',True);size(*COVER);read('cover',False)
+if MODE=='dock':
+    NAMES=['Library','Stores.*?','New issues.*?','More']
+    def spots():
+        x=ui();o=[]
+        for n in NAMES:
+            m=find(n,x);b=max((list(map(int,q)) for q in m),key=lambda b:b[1]) if m else None;o.append(((b[0]+b[2])//2,(b[1]+b[3])//2) if b else None)
+        return o
+    def at():
+        m=re.findall(r'<node[^>]*?content-desc="(Library|Stores|New issues|More)[^"]*"[^>]*?selected="true"',ui());return m
+    def drag(a,b,shots=(),end=None,quick=False):
+        me('DOWN',*a,0 if quick else .02)
+        n=3 if quick else 8
+        for q in range(1,n+1):
+            me('MOVE',a[0]+(b[0]-a[0])*q/n,a[1]+(b[1]-a[1])*q/n,0 if quick else .03)
+            if q in shots:time.sleep(.5);shot(shots[q])
+        e=end or b
+        if end:me('MOVE',*end,.6);shot(shots['end'])
+        me('UP',*e,1.8)
+    for k,sz in (('open',OPEN),('cover',COVER)):
+        size(*sz);start(9);p=spots();print('DOCK',k,p,at(),flush=True)
+        drag(p[0],p[2],{4:f'{k}-d1-between',8:f'{k}-d2-on-new-issues'});print('SLID to',at(),'want New issues',flush=True);shot(f'{k}-d3-after')
+        p=spots();drag(p[2],p[3],{'end':f'{k}-d4-away'},end=(p[3][0],p[3][1]-420));print('AWAY',at(),'want New issues',flush=True)
+        p=spots();sh(f'input swipe {p[2][0]} {p[2][1]} {p[2][0]-45} {p[2][1]} 40');time.sleep(2);print('FLICK left',at(),'want Stores',flush=True)
+        p=spots();me('DOWN',*p[1],.5);shot(f'{k}-d5-held');me('UP',*p[1],1.5);print('HELD',at(),'want Stores',flush=True)
+        p=spots();sh(f'input tap {p[3][0]} {p[3][1]}');time.sleep(2);print('TAP',at(),'want More',flush=True);shot(f'{k}-d6-more')
+        p=spots();drag(p[3],(p[0][0]-150,p[0][1]));print('PAST the end',at(),'want Library',flush=True)
 if MODE=='gemini':
     prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting')
     for _ in range(6):
