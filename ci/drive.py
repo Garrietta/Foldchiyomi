@@ -172,19 +172,19 @@ if MODE=='perf':
     R={'frames':{},'mem':{},'start':{}}
     sh(f'am force-stop {P}')
     for q in('','-wal','-shm'):S.run(['adb','pull',f'{D}/databases/tachiyomi.db{q}','big.db'+q],capture_output=True)
-    c=sqlite3.connect('big.db');mc=c.execute('select max(_id) from manga').fetchone()[0];cc=c.execute('select max(_id) from chapter').fetchone()[0]
+    c=sqlite3.connect('big.db');mc=c.execute('select max(id) from manga').fetchone()[0];cc=c.execute('select max(id) from chapter').fetchone()[0]
     names=lambda t:[r[1] for r in c.execute(f'pragma table_info({t})')]
-    mn,cn,hn=names('manga'),names('chapter'),names('history');base=c.execute('select * from manga where _id<=14').fetchall();ch={m[0]:c.execute('select * from chapter where manga_id=?',(m[0],)).fetchall() for m in base};hi={r[hn.index('chapter_id')]:r for r in c.execute('select * from history')}
+    mn,cn,hn=names('manga'),names('chapter'),names('history');base=c.execute('select * from manga where id<=14').fetchall();ch={m[0]:c.execute('select * from chapter where manga_id=?',(m[0],)).fetchall() for m in base};hi={r[hn.index('chapter_id')]:r for r in c.execute('select * from history')}
     for k in range(28):
         for m in base:
-            mc+=1;m2=list(m);m2[0]=mc;m2[mn.index('url')]+=f' v{k}';m2[mn.index('title')]=m[mn.index('title')].split(' (')[0]+f' Volume {k+2}';c.execute('insert into manga values(%s)'%','.join('?'*len(m2)),m2)
+            mc+=1;m2=list(m);m2[0]=mc;m2[mn.index('remote_url')]+=f' v{k}';m2[mn.index('remote_title')]=m[mn.index('remote_title')].split(' (')[0]+f' Volume {k+2}';c.execute('insert into manga values(%s)'%','.join('?'*len(m2)),m2)
             for r in ch[m[0]]:
-                cc+=1;r2=list(r);r2[0]=cc;r2[cn.index('manga_id')]=mc;r2[cn.index('url')]+=f' v{k}';c.execute('insert into chapter values(%s)'%','.join('?'*len(r2)),r2)
+                cc+=1;r2=list(r);r2[0]=cc;r2[cn.index('manga_id')]=mc;r2[cn.index('remote_url')]+=f' v{k}';c.execute('insert into chapter values(%s)'%','.join('?'*len(r2)),r2)
                 h=hi.get(r[0])
                 if h and k<6:
                     h2=list(h);h2[0]=None
                     if 'manga_id' in hn:h2[hn.index('manga_id')]=mc
-                    h2[hn.index('chapter_id')]=cc;h2[hn.index('last_read')]-=(k+1)*86400000*20;c.execute('insert into history values(%s)'%','.join('?'*len(h2)),h2)
+                    h2[hn.index('chapter_id')]=cc;h2[hn.index('read_at')]-=(k+1)*86400000*20;c.execute('insert into history values(%s)'%','.join('?'*len(h2)),h2)
     c.commit();print('BIG',c.execute('select count(*) from manga').fetchone(),c.execute('select count(*) from chapter').fetchone(),c.execute('select count(*) from history').fetchone(),flush=True);c.execute('pragma wal_checkpoint(TRUNCATE)');c.close()
     sh(f'rm -f {D}/databases/tachiyomi.db*');adb('push','big.db',f'{D}/databases/tachiyomi.db')
     prefs('');sh('settings put global animator_duration_scale 1');size(*OPEN);sh(f'cmd package compile -m speed-profile -f {P}');print(sh(f'dumpsys package dexopt | grep -A3 {P} | head -8'))
