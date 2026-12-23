@@ -1,0 +1,12 @@
+12-23 05:10:51.636  4855  4855 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 05:10:51.639  4855  4855 I AndroidRuntime: Using default boot image
+12-23 05:10:51.639  4855  4855 I AndroidRuntime: Leaving lock profiling enabled
+12-23 05:10:51.724  4855  4855 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 05:10:52.938  4855  4855 D AndroidRuntime: Shutting down VM
+12-23 05:10:58.665  5034  5034 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 05:10:58.675  5034  5034 I AndroidRuntime: Using default boot image
+12-23 05:10:58.675  5034  5034 I AndroidRuntime: Leaving lock profiling enabled
+12-23 05:10:58.945  5034  5034 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 05:11:00.065  5034  5034 D AndroidRuntime: Shutting down VM
+12-23 05:11:08.583   521   538 V WindowManager:     info={id=13 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{null m=CHANGE f=TRANSLUCENT|FLAG_IS_SYSTEM_WINDOW p=WCT{RemoteToken{e7736e Display{#0 state=ON size=1248x1972 ROTATION_0}}} leash=Surface(name=WindowToken{c31b176 type=2000 android.os.BinderProxy@44a9db4})/@0x9a533bc sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0},{WCT{RemoteToken{bf03019 Task{658be80 #9 type=standard A=10192:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{d9bcbcb DefaultTaskDisplayArea@132787707}} leash=Surface(name=Task=9)/@0xd54eb63 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0},{WCT{RemoteToken{d9bcbcb DefaultTaskDisplayArea@132787707}} m=CHANGE f=NONE p=WCT{RemoteToken{e7736e Display{#0 state=ON size=1248x1972 ROTATION_0}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xbae13b2 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0},{WCT{RemoteToken{e7736e Display{#0 state=ON size=1248x1972 ROTATION_0}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0x7dfd81e sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0}]}
+12-23 05:11:10.895   521   538 V WindowManager:     info={id=14 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{22d642a Task{8b5a0c #10 type=standard A=10192:app.foldchiyomi.foss}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=10)/@0x9aff2cc sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 1248, 1972) d=0},{WCT{RemoteToken{bf03019 Task{658be80 #9 type=standard A=10192:app.foldchiyomi.foss}}} m=CLOSE f=NONE leash=Surface(name=Task=9)/@0xd54eb63 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 1248, 1972) d=0}]}
