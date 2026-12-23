@@ -7,7 +7,10 @@ import tachiyomi.i18n.MR
 import java.io.IOException
 
 val GeminiLibrarySorter.News.Failed.isAboutKey: Boolean
-    get() = (error as? GeminiException)?.reason == GeminiException.Reason.BadKey
+    get() = when ((error as? GeminiException)?.reason) {
+        GeminiException.Reason.BadKey, GeminiException.Reason.NoCredit -> true
+        else -> false
+    }
 
 /** Says how a sort went, and what can be done about it when it didn't go well. */
 fun GeminiLibrarySorter.News.message(context: Context): String = when (this) {
@@ -18,6 +21,7 @@ fun GeminiLibrarySorter.News.message(context: Context): String = when (this) {
     is GeminiLibrarySorter.News.Failed -> when (error) {
         is GeminiException -> when (error.reason) {
             GeminiException.Reason.BadKey -> context.stringResource(MR.strings.gemini_error_key)
+            GeminiException.Reason.NoCredit -> context.stringResource(MR.strings.gemini_error_credit)
             GeminiException.Reason.OverLimit -> context.stringResource(MR.strings.gemini_error_limit)
             GeminiException.Reason.Busy -> context.stringResource(MR.strings.gemini_error_busy)
             GeminiException.Reason.NoSuchModel,

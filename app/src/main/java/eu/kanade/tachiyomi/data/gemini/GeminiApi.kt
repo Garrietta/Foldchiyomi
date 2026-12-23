@@ -59,6 +59,8 @@ class GeminiApi(
                 // Retired, or not offered to newer accounts
                 GeminiException.Reason.NoSuchModel -> findModel(key)
                 GeminiException.Reason.Busy -> BACKUP_MODEL
+                // Every model has a daily allowance of its own on a free key, and the smaller one's is far larger
+                GeminiException.Reason.OverLimit -> BACKUP_MODEL
                 else -> null
             }
             if (secondChoice == null || secondChoice == firstChoice) throw e
@@ -161,16 +163,7 @@ class GeminiApi(
                 null
             }
             throw GeminiException(
-                reason = when (response.code) {
-                    400 if error?.message.orEmpty().contains("API key", ignoreCase = true) -> {
-                        GeminiException.Reason.BadKey
-                    }
-                    401, 403 -> GeminiException.Reason.BadKey
-                    404 -> GeminiException.Reason.NoSuchModel
-                    429 -> GeminiException.Reason.OverLimit
-                    500, 503 -> GeminiException.Reason.Busy
-                    else -> GeminiException.Reason.Other
-                },
+                reason = reasonFor(response.code, error?.message.orEmpty()),
                 details = error?.message ?: "HTTP ${response.code}",
             )
         }
@@ -216,6 +209,18 @@ internal data class GeminiModel(
     val supportedGenerationMethods: List<String> = emptyList(),
 )
 
+/** What went wrong, going by the status and what Google wrote with it. */
+internal fun reasonFor(code: Int, message: String): GeminiException.Reason = when {
+    // Has come with more than one status, and waiting doesn't help here the way it does with a limit
+    code == 402 || message.contains("credits are depleted", ignoreCase = true) -> GeminiException.Reason.NoCredit
+    code == 401 || code == 403 -> GeminiException.Reason.BadKey
+    code == 400 && message.contains("API key", ignoreCase = true) -> GeminiException.Reason.BadKey
+    code == 404 -> GeminiException.Reason.NoSuchModel
+    code == 429 -> GeminiException.Reason.OverLimit
+    code == 500 || code == 503 -> GeminiException.Reason.Busy
+    else -> GeminiException.Reason.Other
+}
+
 private val flashModel = Regex("""models/(gemini-(\d+)(?:\.(\d+))?-flash)""")
 
 internal fun newestFlashModel(models: List<GeminiModel>): String? {
@@ -235,5 +240,5 @@ class GeminiException(
     cause: Throwable? = null,
 ) : Exception(details ?: reason.name, cause) {
 
-    enum class Reason { BadKey, OverLimit, Busy, NoSuchModel, NoAnswer, Unreadable, Other }
+    enum class Reason { BadKey, NoCredit, OverLimit, Busy, NoSuchModel, NoAnswer, Unreadable, Other }
 }

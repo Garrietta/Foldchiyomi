@@ -100,6 +100,7 @@
     <string name="gemini_sorting">Gemini is sorting your library…</string>
     <string name="gemini_undone">Everything is back where it was. Gemini sorting is off.</string>
     <string name="gemini_error_key">Gemini didn’t accept your API key.</string>
+    <string name="gemini_error_credit">Your Gemini key has no credit left. A key from a project without billing is free, up to a daily limit.</string>
     <string name="gemini_error_limit">Your Gemini key has reached its limit for now. Try again later.</string>
     <string name="gemini_error_busy">Gemini is too busy at the moment. Try again in a while.</string>
     <string name="gemini_error_offline">Couldn’t reach Gemini. Check your connection.</string>
