@@ -15,4 +15,4 @@ jobs:
           gh run download "$(cat ci/run)" -D apk
           mkdir out; cp $(find apk -name '*arm64-v8a*.apk') out/Foldchiyomi.apk; ls -la out
           git config user.name shots; git config user.email shots@local
-          git checkout --orphan claude/tmp-shots-out; git rm -rfq --cached .; git add -f out; git commit -qm apk; git push -f origin claude/tmp-shots-out
+          echo "* -text" > .git/info/attributes; sha256sum out/Foldchiyomi.apk; git checkout --orphan claude/tmp-shots-out; git rm -rfq --cached .; git add -f out; git commit -qm apk; git push -f origin claude/tmp-shots-out
