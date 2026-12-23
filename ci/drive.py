@@ -22,7 +22,7 @@ adb('root');time.sleep(4);adb('wait-for-device')
 apk=[f for r,_,fs in os.walk('apk') for f in [os.path.join(r,x) for x in fs] if 'x86_64' in f][0]
 adb('install','-r','-g',apk)
 sh('settings put global hide_error_dialogs 1; settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; cmd uimode night yes; cmd overlay enable com.android.internal.systemui.navbar.gestural')
-launch();time.sleep(12)
+launch();time.sleep(12);sh('pm disable-user --user 0 com.google.android.apps.nexuslauncher')
 sh(f'am force-stop {P}');uid=sh(f'stat -c %u {D}').strip()
 data=json.load(open('ci/data.json'));B=data['B'];LIB=data['LIB'];M={b['id']:b for b in B}
 title=lambda b:b['t']+(f" ({b['y']}-)" if b['on'] else f" ({b['y']})")
@@ -75,7 +75,7 @@ def tour(k,open_):
     tap('More options',True);shot(f'{k}-03-menu');back()
     m=find('All issues')
     if m:
-        a=list(map(int,m[0]));sh('settings put global animator_duration_scale 1');pr=S.Popen(['adb','shell','screenrecord --time-limit 6 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(2);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);sh('settings put global animator_duration_scale 0');time.sleep(1)
+        a=list(map(int,m[0]));sh('settings put global animator_duration_scale 1');pr=S.Popen(['adb','shell','screenrecord --time-limit 9 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(2);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);sh('settings put global animator_duration_scale 0');time.sleep(1)
     shot(f'{k}-04-issues');sh('input swipe %d 1500 %d 700 300'%((1900,1900) if open_ else (600,600)));time.sleep(1.5);shot(f'{k}-05-issues-scrolled');back(2);
     if not open_:back(1.5)
     tap('Stores');time.sleep(2);shot(f'{k}-06-stores')
@@ -123,7 +123,7 @@ if MODE=='fold':
                 sh('wm size %dx%d'%s[:2]);time.sleep([.15,.4,.8,1.5][i%4])
         time.sleep(3);tap('Wait') if find("Pixel Launcher isn't responding") else None;shot('f-'+name);q=pid();print('FOLD',name,'ok' if p==q and p else 'DIED',p,q,flush=True)
         if p!=q:start()
-    prefs(key%'test');size(*OPEN);start(16);print(sh('pm disable-user --user 0 com.google.android.apps.nexuslauncher'));folds('1-library')
+    prefs(key%'test');size(*OPEN);start(16);folds('1-library')
     tap('Iron Orchard',wait=2);folds('2-held')
     tap('All issues',wait=3);folds('3-issues');back(2);tap('Stores',wait=3);folds('4-stores')
     tap('Ink &amp; Staple, .*?',wait=3)
