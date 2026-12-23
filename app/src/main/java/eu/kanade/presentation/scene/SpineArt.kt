@@ -45,11 +45,11 @@ data class SpineArt(
 fun rememberSpineArt(cover: MangaCover): SpineArt {
     val context = LocalContext.current
     val key = cover.spineKey()
-    var art by remember(key) {
+    var art by remember(cover.mangaId) {
         mutableStateOf(SpineArtStore.get(key) ?: SpineArt(SpineArtStore.knownColor(context, cover), null))
     }
     LaunchedEffect(key) {
-        if (art.cover == null) SpineArtStore.load(context, key, cover)?.let { art = it }
+        (SpineArtStore.get(key) ?: SpineArtStore.load(context, key, cover))?.let { art = it }
     }
     return art
 }
@@ -69,7 +69,8 @@ data class CoverImage(
 @Composable
 fun rememberCoverImage(cover: MangaCover, widthPx: Int, forScreen: Boolean = true): CoverImage {
     val context = LocalContext.current
-    var state by remember(cover) { mutableStateOf(CoverImage(null)) }
+    // Kept while the same comic's cover is loaded again, as it is when the comic joins the library
+    var state by remember(cover.mangaId) { mutableStateOf(CoverImage(null)) }
     LaunchedEffect(cover, widthPx, forScreen) {
         val image = loadCover(context, cover, widthPx, forScreen)?.asImageBitmap() ?: state.image
         state = CoverImage(image, isMissing = image == null)
