@@ -75,7 +75,7 @@ def tour(k,open_):
     tap('More options',True);shot(f'{k}-03-menu');back()
     m=find('All issues')
     if m:
-        a=list(map(int,m[0]));pr=S.Popen(['adb','shell','screenrecord --time-limit 3 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(.8);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);time.sleep(1)
+        a=list(map(int,m[0]));sh('settings put global animator_duration_scale 1');pr=S.Popen(['adb','shell','screenrecord --time-limit 3 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(.8);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);sh('settings put global animator_duration_scale 0');time.sleep(1)
     shot(f'{k}-04-issues');sh('input swipe %d 1500 %d 700 300'%((1900,1900) if open_ else (600,600)));time.sleep(1.5);shot(f'{k}-05-issues-scrolled');back(2);
     if not open_:back(1.5)
     tap('Stores');time.sleep(2);shot(f'{k}-06-stores')
@@ -100,10 +100,15 @@ if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='gemini':
-    prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting');time.sleep(3);shot('g-02-sorted')
-    tap('Stores');tap('Ink &amp; Staple, .*?');tap('Go in',wait=4);tap('Cactus Kid.*?',wait=3);tap('Add to library',wait=2);shot('g-02a-added');time.sleep(14);tap('Library',wait=2);tap('Fantasy and folklore');shot('g-02b-placed')
-    tap('More options',True,wait=1.5);tap('Sort with Gemini',wait=8);tap('Undo',wait=4);shot('g-03-undone')
-    tap('More options',True,wait=1.5);shot('g-04-menu');tap('Sort with Gemini',wait=9);shot('g-05-sorted-again');tap('Mysteries',wait=2);shot('g-06-second-shelf')
+    prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting')
+    for _ in range(6):
+        if find('Undo'):break
+        time.sleep(1)
+    shot('g-02-sorted');tap('Undo',wait=1.5);shot('g-03-undone');time.sleep(4)
+    tap('More options',True,wait=1.5);tap('Sort with Gemini',wait=7);shot('g-05-sorted-again')
+    tap('Stores');tap('Ink &amp; Staple, .*?',wait=3)
+    if find('Go in'):tap('Go in',wait=4)
+    tap('Cactus Kid.*?',wait=3);tap('Add to library',wait=2);shot('g-05a-added');time.sleep(14);tap('Library',wait=2);tap('Fantasy and folklore');shot('g-05b-placed')
     size(*COVER);start(8);shot('g-07-cover-sorted')
     sh(f'am force-stop {P}');prefs(key%'bad');size(*OPEN);start(10);shot('g-08-bad-key');tap('Settings',wait=3);shot('g-09-settings');sh('input swipe 1800 1500 1800 700 300');time.sleep(1);shot('g-10-settings-down')
     tap('Gemini API key',wait=2);shot('g-11-key')
