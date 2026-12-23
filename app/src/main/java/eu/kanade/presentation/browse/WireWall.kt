@@ -77,6 +77,7 @@ import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.scene.SceneWidth
 import eu.kanade.presentation.scene.drawSceneTiles
 import eu.kanade.presentation.scene.drawSheen
+import eu.kanade.presentation.scene.orSceneWidth
 import eu.kanade.presentation.scene.rememberSceneImage
 import eu.kanade.presentation.scene.sceneCount
 import eu.kanade.presentation.scene.statusBarHeight
@@ -151,8 +152,9 @@ fun WireWall(
     ) {
         val statusBar = statusBarHeight()
         val headerHeight = statusBar + 60.dp
-        val columns = sceneCount(maxWidth.value, unit = PlaceWidth.value, atLeast = 3)
-        val scale = maxWidth / (PlaceWidth * columns)
+        val width = maxWidth.orSceneWidth()
+        val columns = sceneCount(width.value, unit = PlaceWidth.value, atLeast = 3)
+        val scale = width / (PlaceWidth * columns)
         val rackHeight = RackHeight * scale
         val racksInView = ceil((maxHeight - headerHeight - FloorHeight * scale) / rackHeight).toInt().coerceAtLeast(1)
 

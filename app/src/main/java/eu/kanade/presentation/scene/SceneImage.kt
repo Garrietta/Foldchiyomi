@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -33,6 +34,12 @@ private fun loadSceneImage(resources: Resources, @DrawableRes id: Int): ImageBit
     return sceneImages.get(id)
         ?: ImageBitmap.imageResource(resources, id).also { sceneImages.put(id, it) }
 }
+
+/**
+ * The width to lay a scene out for. A page has no width at all for a moment while the phone is being folded, and
+ * anything scaled to that would have no height either, so that no number of shelves could fill the page.
+ */
+fun Dp.orSceneWidth(): Dp = if (this > 0.dp) this else SceneWidth
 
 /** How many scenes fit side by side in [widthDp] before they'd be stretched out of proportion. */
 fun sceneCount(widthDp: Float, unit: Float = SceneWidth.value, atLeast: Int = 1): Int {

@@ -57,6 +57,7 @@ import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.scene.SceneWidth
 import eu.kanade.presentation.scene.drawSceneTiles
 import eu.kanade.presentation.scene.drawSpine
+import eu.kanade.presentation.scene.orSceneWidth
 import eu.kanade.presentation.scene.rememberSceneImage
 import eu.kanade.presentation.scene.rememberSpineArt
 import eu.kanade.presentation.scene.rememberSpineTitle
@@ -106,8 +107,9 @@ internal fun Bookshelf(
             ),
     ) {
         // A wide screen has room for a second bookcase rather than for bigger books
-        val bookcases = sceneCount(maxWidth.value)
-        val scale = maxWidth / (SceneWidth * bookcases)
+        val width = maxWidth.orSceneWidth()
+        val bookcases = sceneCount(width.value)
+        val scale = width / (SceneWidth * bookcases)
         val shelfHeight = ShelfHeight * scale
         val viewportHeight = maxHeight
         val covered = contentPadding.calculateBottomPadding()
