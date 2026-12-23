@@ -89,7 +89,7 @@ android {
         create("foss") {
             initWith(release)
 
-            applicationIdSuffix = ".foss"
+            applicationIdSuffix = ".overnight"
 
             matchingFallbacks.addAll(commonMatchingFallbacks)
         }
