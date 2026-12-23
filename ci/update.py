@@ -44,7 +44,12 @@ if tap('Update',wait=1):
         time.sleep(1)
     print('AFTER DOWNLOAD',q,texts()[:20],flush=True);shot('u-07-android')
     if tap('Settings',wait=2):
-        shot('u-08-allow');tap('Allow from this source',wait=2);sh('input keyevent 4');time.sleep(3);shot('u-09-back');print('BACK',texts()[:20],flush=True)
+        shot('u-08-allow');tap('Allow from this source',wait=3)
+        for _ in range(4):
+            if not find('Install unknown apps'):break
+            tap('Navigate up',wait=3)
+        shot('u-09-back')
+        print('BACK',texts()[:20],flush=True)
         if find('Install') and 'packageinstaller' not in ui():tap('Install',wait=3)
     shot('u-10-ask');print('ASK',texts()[:20],flush=True)
     tap('Update|Install',wait=2)
