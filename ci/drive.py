@@ -36,8 +36,9 @@ for i,k in enumerate(LIB,1):
     c.execute('insert into manga values(?,?,?,?,?,?,?,?,?,?,0,?,?,?,0,0,?,?,28,0,1)',(i,src,'/'+t,t,b['w'],b['a'],b['blurb'],b['tags'],1 if b['on'] else 2,cov(b),b'{}',now-(40+i)*day,'',now-i*3600000,now+i*day))
     for j in range(1,n+1):
         cid+=1;read=j<=rd;pg=b['page'] if j==rd+1 else 0
-        c.execute('insert into chapter values(?,?,?,?,null,?,?,?,?,?,0,?,?)',(cid,i,f'/{t}/{j}',f'#{j}',j,now-(n-j)*30*day-5*day,n-j,b'{}',int(read),pg,now-(n-j)*30*day))
+        c.execute('insert into chapter values(?,?,?,?,null,?,?,?,?,?,0,?,?)',(cid,i,f'/{t}/{j}',f'#{j}',j,now-(n-j)*30*day-5*day,n-j,b'{}',int(read),pg,now-(i%5)*day-(0 if i%4==0 and n-j<3 else (n-j)*30*day)-i*60000))
         if (j==rd and rd) or pg:c.execute('insert or replace into history values(?,?,?,?,60000)',(cid,i,cid,now-i*3600000-(1000 if j==rd else 0)))
+LAST=dict(c.execute('select manga_id,max(id) from chapter group by manga_id').fetchall())
 c.commit();c.execute('pragma wal_checkpoint(TRUNCATE)');c.close()
 sh(f'rm -f {D}/databases/tachiyomi.db*; mkdir -p {D}/files/covers {D}/files/store');adb('push','tachiyomi.db',f'{D}/databases/tachiyomi.db');adb('push','stores.json',f'{D}/files/test_sources.json')
 adb('push','ci/covers/.',f'{D}/files/covers/')
@@ -101,29 +102,61 @@ class G(BaseHTTPRequestHandler):
             time.sleep(4);r=json.dumps({'candidates':[{'content':{'parts':[{'text':json.dumps(ans)}],'role':'model'},'finishReason':'STOP'}]}).encode();self.send_response(200)
         self.send_header('content-type','application/json');self.send_header('content-length',str(len(r)));self.end_headers();self.wfile.write(r)
 threading.Thread(target=ThreadingHTTPServer(('0.0.0.0',8099),G).serve_forever,daemon=True).start()
+def me(k,x,y,w=0):sh(f'input motionevent {k} {int(x)} {int(y)}');time.sleep(w)
+def pile(x=None):
+    m=find('Go on reading .*?',x)
+    return list(map(int,m[-1])) if m else None
+def slide(name,to,then=None,away=False):
+    p=pile()
+    if not p:print('NO PILE',flush=True);return
+    x,y=p[2]-40,(p[1]+p[3])//2;me('DOWN',x,y,.05);me('MOVE',x-30,y-30,.05)
+    for q in range(1,9):me('MOVE',x+(to-x)*q/8,y-60-20*q)
+    time.sleep(.8);shot(name)
+    if then:me('MOVE',to,300,.6);shot(then)
+    me('UP',to,300 if (then or away) else y-220,1.5)
 def tour(k,open_):
-    start();shot(f'{k}-01-library')
+    start(5);shot(f'{k}-01-library');time.sleep(12)
+    p=pile();print('PILE',p,flush=True)
+    if p:sh(f'input tap {p[0]+12} {(p[1]+p[3])//2}');time.sleep(1.2);shot(f'{k}-01a-pile-spread');back(1)
+    slide(f'{k}-01b-pile-slide',1000 if open_ else 500,f'{k}-01c-pile-away')
     tap('Moth Court');shot(f'{k}-02-held')
     tap('More options',True);shot(f'{k}-03-menu');back()
-    m=find('All issues')
-    if m:
-        a=list(map(int,m[0]));sh('settings put global animator_duration_scale 1');pr=S.Popen(['adb','shell','screenrecord --time-limit 9 --bit-rate 20000000 /sdcard/v.mp4']);time.sleep(2);sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');pr.wait();S.run(['adb','pull','/sdcard/v.mp4',f'out/{k}-turn.mp4'],capture_output=True);sh('settings put global animator_duration_scale 0');time.sleep(1)
-    shot(f'{k}-04-issues');sh('input swipe %d 1500 %d 700 300'%((1900,1900) if open_ else (600,600)));time.sleep(1.5);shot(f'{k}-05-issues-scrolled');back(2);
+    tap('All issues',wait=3);shot(f'{k}-04-issues');back(2)
     if not open_:back(1.5)
     tap('Stores');time.sleep(2);shot(f'{k}-06-stores')
-    if open_:
-        tap('Panel House, English.*?',wait=2);shot(f'{k}-07-store-picked');tap('Add a source, .*?',wait=1.5);shot(f'{k}-08-vacant');tap('Ink &amp; Staple, .*?',wait=1.5);tap('Go in')
-    else:
-        sh('input swipe 600 1500 600 500 300');time.sleep(1);shot(f'{k}-07-stores-down');sh('input swipe 600 500 600 1700 300');time.sleep(1);tap('Ink &amp; Staple, .*?')
-    time.sleep(3);shot(f'{k}-09-wall')
-    tap('Cactus Kid.*?',wait=3);shot(f'{k}-10-wall-held');tap('Add to library',wait=1.2);shot(f'{k}-11-added');time.sleep(4)
-    if not open_:back()
-    sh('input swipe %d 1500 %d 300 300'%((1900,1900) if open_ else (600,600)));time.sleep(1.5);shot(f'{k}-12-wall-down');sh('input swipe %d 300 %d 1700 200'%((1900,1900) if open_ else (600,600)));sh('input swipe %d 300 %d 1700 200'%((1900,1900) if open_ else (600,600)));time.sleep(1)
-    if tap('Search Ink &amp; Staple',wait=1):
-        sh('input text moon');sh('input keyevent 66');time.sleep(3);shot(f'{k}-13-search');tap('Reset',wait=2);tap('Search Ink &amp; Staple',wait=1);sh('input text zebra');sh('input keyevent 66');time.sleep(3);shot(f'{k}-14-nothing');back(2);
-    tap('New issues');time.sleep(2);shot(f'{k}-15-new');tap('More');shot(f'{k}-16-more');tap('History');shot(f'{k}-17-history');back();tap('Library');time.sleep(1);shot(f'{k}-18-library-after')
+    tap('Ink &amp; Staple, .*?')
+    if find('Go in'):tap('Go in')
+    time.sleep(3);shot(f'{k}-09-wall');tap('Cactus Kid.*?',wait=3);shot(f'{k}-10-wall-held');back()
+    if open_:back()
+    tap('New issues.*?');time.sleep(2);shot(f'{k}-15-new')
+    X=1900 if open_ else 600
+    sh(f'input swipe {X} 1400 {X} 500 300');time.sleep(1.5);shot(f'{k}-15a-new-down');sh(f'input swipe {X} 500 {X} 1700 300');time.sleep(1)
+    tap('Ninth Bell.*?',wait=2);shot(f'{k}-15b-new-held');back()
+    tap('New issues.*?');tap('Upcoming.*?',wait=3);shot(f'{k}-15c-upcoming');back()
+    tap('More');shot(f'{k}-16-more')
+    if not open_:tap('History');shot(f'{k}-17-history');back()
+    tap('Library');time.sleep(1);shot(f'{k}-18-library-after')
     tap('Salt Hour',long=True);shot(f'{k}-19-selection');back()
     tap('Search',wait=1.5);sh('input text moth');time.sleep(2.5);shot(f'{k}-20-search')
+def read(k,open_):
+    start(8);p=pile();print('PILE',p,flush=True)
+    if p:sh(f'input tap {p[2]-40} {(p[1]+p[3])//2}')
+    for q in (4,10,25,30):time.sleep(q);shot(f'{k}-30-reader-{q}')
+    w,h=(OPEN if open_ else COVER)[:2]
+    sh(f'input tap {w//2} {h//2}');time.sleep(2);shot(f'{k}-31-menu');sh(f'input tap {w//2} {h//2}');time.sleep(1)
+    turn=lambda:sh(f'input swipe {w*3//4} {h//2} {w//5} {h//2} 200')
+    turn();time.sleep(6);shot(f'{k}-32-next-page');back(3);shot(f'{k}-33-back-home')
+    if find('More options'):back(1)
+    sh(f"am start -n {P}/eu.kanade.tachiyomi.ui.reader.ReaderActivity --el manga 8 --el chapter {LAST[8]}");time.sleep(10)
+    for q in range(18):
+        turn();time.sleep(1.5)
+        if q==11:shot(f'{k}-34-near-end')
+        if find('Back to the shelf'):break
+    time.sleep(2);shot(f'{k}-35-caught-up');print('TURNS',q,flush=True)
+    m=find('Back to the shelf')
+    if m:
+        z=[t for t in re.findall(r'text="([^"]+)"',ui())];print('END',z,flush=True)
+        sh(f'input tap {w*3//4 if open_ else w//4} {h//2 if open_ else h*3//5}');time.sleep(12);shot(f'{k}-36-went-on')
 prefs('');sh('logcat -c')
 def alive():return 'device' in S.run(['adb','get-state'],capture_output=True,text=True).stdout
 key='<string name="__PRIVATE_gemini_api_key">%s</string>'
@@ -131,6 +164,7 @@ if MODE=='open':size(*OPEN);tour('open',True)
 if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
+if MODE=='read':size(*OPEN);read('open',True);size(*COVER);read('cover',False)
 if MODE=='gemini':
     prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting')
     for _ in range(6):
@@ -197,7 +231,7 @@ if MODE=='perf':
     start(12);cold('open');size(*COVER);cold('cover');size(*OPEN);start(12)
     X=1900;fling=lambda n,up=True:[(sh(f'input swipe {X} 1450 {X} 450 120' if up else f'input swipe {X} 450 {X} 1450 120'),time.sleep(.6)) for _ in range(n)]
     shot('p-01-library');mem('library');gfx('library scroll',lambda:(fling(12),fling(6,False)));shot('p-02-scrolled');mem('library scrolled')
-    start(8);gfx('take a comic',lambda:(tap('Moth Court'),tap('Iron Orchard'),tap('Ninth Bell')))
+    start(8);gfx('take a comic',lambda:(tap('Foxglove'),tap('Bonewhite'),tap('Foxglove')))
     gfx('open a series',lambda:(tap('All issues'),fling(4),back(2)));shot('p-03')
     tap('Stores',wait=4);gfx('stores',lambda:(fling(3),fling(3,False)));tap('Ink &amp; Staple, .*?',wait=2)
     if find('Go in'):tap('Go in',wait=4)
@@ -209,7 +243,7 @@ if MODE=='perf':
             l=sh('logcat -d -b events -b main');ts.append(('wm_relaunch' in l or 'wm_on_create_called' in l))
         return ts
     gfx('fold ten times',lambda:R.__setitem__('fold recreates',foldtime()));print('FOLDS recreate',R['fold recreates'],flush=True);mem('after ten folds');size(*OPEN);time.sleep(3)
-    start(8);tap('Moth Court',wait=2);shot('p-06-held');tap('Read #.*?',wait=8);shot('p-07-reader');mem('reader')
+    start(8);tap('Foxglove',wait=2);shot('p-06-held');tap('Read #.*?',wait=8);shot('p-07-reader');mem('reader')
     gfx('turn ten pages',lambda:[(sh('input swipe 2200 900 300 900 180'),time.sleep(1.2)) for _ in range(10)]);shot('p-08-reader-later');mem('reader later')
     json.dump(R,open('out/perf.json','w'),indent=1)
 print('ALIVE',alive())
