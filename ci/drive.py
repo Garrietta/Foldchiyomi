@@ -1,7 +1,7 @@
 import subprocess as S,sqlite3,time,os,re,json,threading,sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 P='app.foldchiyomi.foss';D=f'/data/data/{P}';os.makedirs('out',exist_ok=True)
-MODE=sys.argv[1] if len(sys.argv)>1 else 'all'
+MODE=sys.argv[1] if len(sys.argv)>1 else 'all';TAG=sys.argv[2] if len(sys.argv)>2 else ''
 def sh(c,t=120):
     r=S.run(['adb','shell',c],capture_output=True,text=True,timeout=t);return r.stdout+r.stderr
 def adb(*a):print(a,S.run(['adb',*a],capture_output=True,text=True).stdout[-300:],flush=True)
@@ -19,8 +19,8 @@ def tap(txt,last=False,wait=2.5,long=False):
     sh(f'input swipe {X} {Y} {X} {Y} 900' if long else f'input tap {X} {Y}');time.sleep(wait);return True
 def back(w=1.5):sh('input keyevent 4');time.sleep(w)
 adb('root');time.sleep(4);adb('wait-for-device')
-apk=[f for r,_,fs in os.walk('apk') for f in [os.path.join(r,x) for x in fs] if 'x86_64' in f][0]
-adb('install','-r','-g',apk)
+apk=[f for r,_,fs in os.walk('apk'+TAG) for f in [os.path.join(r,x) for x in fs] if 'x86_64' in f][0]
+adb('uninstall',P);adb('install','-r','-g',apk)
 sh('settings put global hide_error_dialogs 1; settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; cmd uimode night yes; cmd overlay enable com.android.internal.systemui.navbar.gestural')
 launch();time.sleep(12);sh('pm disable-user --user 0 com.google.android.apps.nexuslauncher')
 sh(f'am force-stop {P}');uid=sh(f'stat -c %u {D}').strip()
@@ -132,7 +132,7 @@ def tour(k,open_):
     X=1900 if open_ else 600
     sh(f'input swipe {X} 1400 {X} 500 300');time.sleep(1.5);shot(f'{k}-15a-new-down');sh(f'input swipe {X} 500 {X} 1700 300');time.sleep(1)
     tap('Ninth Bell.*?',wait=2);shot(f'{k}-15b-new-held');back()
-    tap('New issues.*?');tap('Upcoming.*?',wait=3);shot(f'{k}-15c-upcoming');back()
+    tap('New issues.*?');tap('View Upcoming.*?',wait=3);shot(f'{k}-15c-upcoming');back()
     tap('More');shot(f'{k}-16-more')
     if not open_:tap('History');shot(f'{k}-17-history');back()
     tap('Library');time.sleep(1);shot(f'{k}-18-library-after')
@@ -195,10 +195,12 @@ if MODE=='fold':
     tap('Ink &amp; Staple, .*?',wait=3)
     if find('Go in'):tap('Go in',wait=4)
     folds('5-wall');tap('Cactus Kid.*?',wait=3);folds('6-wall-held');tap('New issues',wait=3);folds('7-new')
+def cpu():
+    t=sh(f'cat /proc/{pid()}/stat').rsplit(')',1)[-1].split();return (int(t[11])+int(t[12]))*10 if len(t)>12 else 0
 def gfx(name,fn):
-    sh(f'dumpsys gfxinfo {P} reset');fn();o=sh(f'dumpsys gfxinfo {P}')
+    sh(f'dumpsys gfxinfo {P} reset');b=cpu();fn();R.setdefault('cpu ms',{})[name]=cpu()-b;o=sh(f'dumpsys gfxinfo {P}')
     g=lambda k:(re.findall(k+r':\s*([\d.]+)',o) or ['?'])[0]
-    R['frames'][name]={k:g(k) for k in ('Total frames rendered','Janky frames','50th percentile','90th percentile','95th percentile','99th percentile','Number Missed Vsync','Number Slow UI thread')};print('GFX',name,R['frames'][name],flush=True)
+    R['frames'][name]={k:g(k) for k in ('Total frames rendered','Janky frames','50th percentile','90th percentile','95th percentile','99th percentile','Number Missed Vsync','Number Slow UI thread')};print('GFX',name,R['frames'][name],'CPU',R['cpu ms'][name],flush=True)
 def mem(name):
     o=sh(f'dumpsys meminfo {P}');g=lambda k:int((re.findall(k+r':?\s+(\d+)',o) or ['0'])[0])
     R['mem'][name]={k:g(k) for k in ('TOTAL PSS','Java Heap','Native Heap','Graphics','Activities','Views')};print('MEM',name,R['mem'][name],flush=True)
@@ -245,6 +247,6 @@ if MODE=='perf':
     gfx('fold ten times',lambda:R.__setitem__('fold recreates',foldtime()));print('FOLDS recreate',R['fold recreates'],flush=True);mem('after ten folds');size(*OPEN);time.sleep(3)
     start(8);tap('Foxglove',wait=2);shot('p-06-held');tap('Read #.*?',wait=8);shot('p-07-reader');mem('reader')
     gfx('turn ten pages',lambda:[(sh('input swipe 2200 900 300 900 180'),time.sleep(1.2)) for _ in range(10)]);shot('p-08-reader-later');mem('reader later')
-    json.dump(R,open('out/perf.json','w'),indent=1)
+    json.dump(R,open(f'out/perf{TAG}.json','w'),indent=1)
 print('ALIVE',alive())
 l=sh('logcat -d -t 9000');open(f'out/crash-{MODE}.txt','w').write('\n'.join(q for q in l.split('\n') if re.search('AndroidRuntime|FATAL|foldchiyomi.*(E |Exception)|logcat.*rror',q))[:60000])
