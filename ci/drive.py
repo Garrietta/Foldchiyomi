@@ -116,13 +116,14 @@ if MODE=='gemini':
 if MODE=='fold':
     pid=lambda:sh(f'pidof {P}').strip()
     def folds(name):
+        tap('Wait') if find("Pixel Launcher isn't responding") else None
         p=pid()
         for i in range(8):
             for s in (COVER,OPEN):
                 sh('wm size %dx%d'%s[:2]);time.sleep([.15,.4,.8,1.5][i%4])
-        time.sleep(3);shot('f-'+name);q=pid();print('FOLD',name,'ok' if p==q and p else 'DIED',p,q,flush=True)
+        time.sleep(3);tap('Wait') if find("Pixel Launcher isn't responding") else None;shot('f-'+name);q=pid();print('FOLD',name,'ok' if p==q and p else 'DIED',p,q,flush=True)
         if p!=q:start()
-    prefs(key%'test');size(*OPEN);start(16);folds('1-library')
+    prefs(key%'test');size(*OPEN);start(16);print(sh('pm disable-user --user 0 com.google.android.apps.nexuslauncher'));folds('1-library')
     tap('Iron Orchard',wait=2);folds('2-held')
     tap('All issues',wait=3);folds('3-issues');back(2);tap('Stores',wait=3);folds('4-stores')
     tap('Ink &amp; Staple, .*?',wait=3)
