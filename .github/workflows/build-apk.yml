@@ -17,7 +17,7 @@ jobs:
       - name: Get APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: pip install pillow --break-system-packages -q; gh run download 51353569041 -D apk-clean; gh run download 51355716049 -D apk-beside
+        run: pip install pillow --break-system-packages -q; gh run download 51268855759 -D apk-before; gh run download 51353569041 -D apk-clean
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
