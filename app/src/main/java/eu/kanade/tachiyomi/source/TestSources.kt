@@ -25,6 +25,7 @@ class TestSource(private val store: TestStore) : Source {
     override val name = store.name
     override val lang = "en"
     override val supportsLatest = true
+    override fun toString() = "$name (EN)"
     private fun List<TestComic>.page(page: Int) = MangasPage(
         drop((page - 1) * 20).take(20).map { it.toSManga() },
         size > page * 20,
