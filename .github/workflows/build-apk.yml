@@ -35,5 +35,6 @@ jobs:
       - name: Keep screenshots
         if: always()
         run: |
+          echo '* -text' > .git/info/attributes
           git config user.name shots; git config user.email shots@local
           git checkout --orphan claude/tmp-shots-out-${{ matrix.mode }}; git rm -rfq --cached .; git add -f out; git commit -qm shots; git push -f origin claude/tmp-shots-out-${{ matrix.mode }}

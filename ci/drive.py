@@ -21,7 +21,7 @@ def back(w=1.5):sh('input keyevent 4');time.sleep(w)
 adb('root');time.sleep(4);adb('wait-for-device')
 apk=[f for r,_,fs in os.walk('apk') for f in [os.path.join(r,x) for x in fs] if 'x86_64' in f][0]
 adb('install','-r','-g',apk)
-sh('settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; cmd uimode night yes; cmd overlay enable com.android.internal.systemui.navbar.gestural')
+sh('settings put global hide_error_dialogs 1; settings put system accelerometer_rotation 0; settings put global window_animation_scale 0; settings put global transition_animation_scale 0; settings put secure immersive_mode_confirmations confirmed; cmd uimode night yes; cmd overlay enable com.android.internal.systemui.navbar.gestural')
 launch();time.sleep(12)
 sh(f'am force-stop {P}');uid=sh(f'stat -c %u {D}').strip()
 data=json.load(open('ci/data.json'));B=data['B'];LIB=data['LIB'];M={b['id']:b for b in B}
@@ -100,8 +100,9 @@ if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='gemini':
-    prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting');time.sleep(9);shot('g-02-sorted')
-    tap('Undo',wait=3);shot('g-03-undone')
+    prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting');time.sleep(3);shot('g-02-sorted')
+    tap('Stores');tap('Ink &amp; Staple, .*?');tap('Go in',wait=4);tap('Cactus Kid.*?',wait=3);tap('Add to library',wait=2);shot('g-02a-added');time.sleep(14);tap('Library',wait=2);tap('Fantasy and folklore');shot('g-02b-placed')
+    tap('More options',True,wait=1.5);tap('Sort with Gemini',wait=8);tap('Undo',wait=4);shot('g-03-undone')
     tap('More options',True,wait=1.5);shot('g-04-menu');tap('Sort with Gemini',wait=9);shot('g-05-sorted-again');tap('Mysteries',wait=2);shot('g-06-second-shelf')
     size(*COVER);start(8);shot('g-07-cover-sorted')
     sh(f'am force-stop {P}');prefs(key%'bad');size(*OPEN);start(10);shot('g-08-bad-key');tap('Settings',wait=3);shot('g-09-settings');sh('input swipe 1800 1500 1800 700 300');time.sleep(1);shot('g-10-settings-down')
