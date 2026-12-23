@@ -39,6 +39,7 @@ import eu.kanade.presentation.manga.components.SetIntervalDialog
 import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.scene.SystemBarIconsEffect
 import eu.kanade.presentation.util.AssistContentScreen
+import eu.kanade.presentation.util.CoveringScreen
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.source.Source
@@ -70,7 +71,10 @@ class MangaScreen(
     private val mangaId: Long,
     val fromSource: Boolean = false,
     private val opensFromCover: Boolean = false,
-) : Screen(), AssistContentScreen {
+) : Screen(), AssistContentScreen, CoveringScreen {
+
+    override val coversLast: Boolean
+        get() = opensFromCover
 
     private var assistUrl: String? = null
 

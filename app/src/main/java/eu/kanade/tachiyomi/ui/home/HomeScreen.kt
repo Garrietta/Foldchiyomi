@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,7 +36,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import cafe.adriel.voyager.navigator.tab.TabNavigator
-import eu.kanade.presentation.components.spreadPageWidth
+import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.scene.NavPillSpace
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
@@ -111,7 +110,7 @@ object HomeScreen : Screen() {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .then(if (isTabletUi()) Modifier.width(spreadPageWidth()) else Modifier.fillMaxWidth())
+                            .then(if (isTabletUi()) Modifier.spreadPage() else Modifier.fillMaxWidth())
                             .windowInsetsPadding(
                                 WindowInsets.systemBars
                                     .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),

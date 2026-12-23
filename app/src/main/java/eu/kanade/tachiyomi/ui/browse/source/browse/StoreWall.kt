@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -43,7 +42,7 @@ import eu.kanade.presentation.browse.WallMenuItem
 import eu.kanade.presentation.browse.WireWall
 import eu.kanade.presentation.components.NavigatorAdaptiveSheet
 import eu.kanade.presentation.components.spineShadow
-import eu.kanade.presentation.components.spreadPageWidth
+import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.scene.Ledge
 import eu.kanade.presentation.scene.NavPillSpace
 import eu.kanade.presentation.scene.PaperTheme
@@ -167,7 +166,7 @@ internal fun StoreWall(
                         held,
                         false,
                         Modifier
-                            .width(spreadPageWidth())
+                            .spreadPage()
                             .spineShadow(atEnd = true),
                     )
                 }
@@ -259,7 +258,7 @@ internal fun StoreWall(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .then(if (tabletUi) Modifier.width(spreadPageWidth()) else Modifier.fillMaxWidth())
+                    .then(if (tabletUi) Modifier.spreadPage() else Modifier.fillMaxWidth())
                     .windowInsetsPadding(
                         WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                     )
@@ -285,7 +284,7 @@ internal fun StoreWall(
                     // Clear of the buttons under the comic
                     Modifier
                         .align(Alignment.TopStart)
-                        .then(if (tabletUi) Modifier.width(spreadPageWidth()) else Modifier.fillMaxWidth())
+                        .then(if (tabletUi) Modifier.spreadPage() else Modifier.fillMaxWidth())
                         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
                 } else {
                     Modifier
