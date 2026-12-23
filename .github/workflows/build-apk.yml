@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Not worth an update
+    paths-ignore: ['**.md', '.github/assets/**']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,17 +20,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           # The number of a build is how many commits went into it
           fetch-depth: 0
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: temurin
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
 
       - name: Unlock the signing key
         id: signing
@@ -52,7 +54,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/foldchiyomi.jks"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: foldchiyomi-test-apk
           path: app/build/outputs/apk/foss/*.apk

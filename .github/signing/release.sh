@@ -16,6 +16,7 @@ done
 previous=$(git tag --list 'build-*' --sort=-version:refname --merged HEAD | grep -vx "$tag" | head -n 1 || true)
 range=${previous:+$previous..HEAD}
 git log --no-merges --format='- %s' ${range:---max-count=8} | grep -v -e '\[skip ci\]' -e '^- CI: ' > notes.md || true
+[ -s notes.md ] || echo '- Nothing you would notice: only how the app is built has changed.' > notes.md
 
 if gh release view "$tag" > /dev/null 2>&1; then
   gh release upload "$tag" release/*.apk --clobber

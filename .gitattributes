@@ -8,6 +8,9 @@
 *.jar binary
 *.aar binary
 
+# The locked signing key
+*.enc binary
+
 # Images
 *.webp binary
 *.png binary
