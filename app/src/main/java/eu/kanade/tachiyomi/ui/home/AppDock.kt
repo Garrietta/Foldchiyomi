@@ -107,7 +107,7 @@ fun AppDock(
                 HomePlace.NewIssues -> newIssues to MR.plurals.notification_chapters_generic.describe(newIssues)
                 HomePlace.More -> {
                     val newVersion = stringResource(MR.strings.update_check_notification_update_available)
-                    if (hasNewVersion) 1 to newVersion else 0 to null
+                    0 to newVersion.takeIf { hasNewVersion }
                 }
             }
             DockPlace(
@@ -120,7 +120,13 @@ fun AppDock(
                 },
                 isSelected = place == current,
                 onClick = { onSelect(place) },
-                badge = count.takeIf { it > 0 }?.let { if (it > MAX_BADGE) "$MAX_BADGE+" else it.toString() },
+                badge = when {
+                    count > MAX_BADGE -> "$MAX_BADGE+"
+                    count > 0 -> count.toString()
+                    // There's something, but not a number of it
+                    description != null -> ""
+                    else -> null
+                },
                 badgeDescription = description,
             )
         },

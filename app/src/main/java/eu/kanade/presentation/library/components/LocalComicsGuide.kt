@@ -138,9 +138,9 @@ private fun FolderTree() {
             TreeRow(0, stringResource(MR.strings.local_guide_tree_storage), folder = true)
             TreeRow(1, "local", folder = true)
             TreeRow(2, "Batman Year One", folder = true)
-            TreeRow(3, "Chapter 1.cbz", folder = false)
-            TreeRow(3, "Chapter 2.cbz", folder = false)
-            TreeRow(2, "Dungeon Meshi", folder = true)
+            TreeRow(3, "Issue 1.cbz", folder = false)
+            TreeRow(3, "Issue 2.cbz", folder = false)
+            TreeRow(2, "Saga", folder = true)
             TreeRow(3, "Volume 01.cbr", folder = false)
         }
     }

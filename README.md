@@ -73,7 +73,7 @@ Get the APK from [Releases](https://github.com/Garrietta/Foldchiyomi/releases/la
 - `Foldchiyomi-<version>-arm64-v8a.apk` is for almost every modern phone.
 - `Foldchiyomi-<version>-universal.apk` works on any device if you're not sure.
 
-Updates are published there too, and the app tells you when a new one is out (**More → About → Check for updates**). Every release is signed with the same key, so updates install over the previous version.
+The app finds new builds there by itself, and installs them over the one you have: it says so once, and after that they wait at the top of **More**. Every build is signed with the same key.
 
 ## Privacy
 

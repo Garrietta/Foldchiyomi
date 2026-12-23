@@ -190,7 +190,15 @@ private fun Place(
     ) {
         Box {
             Icon(imageVector = place.icon, contentDescription = null, tint = foreground)
-            if (place.badge != null) {
+            if (place.badge?.isEmpty() == true) {
+                Badge(
+                    // Clear of the icon, which may be nothing but three dots itself
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .clearAndSetSemantics {},
+                    containerColor = if (isDark) Color(0xFF7DB8F0) else SceneColors.Blue,
+                )
+            } else if (place.badge != null) {
                 Badge(
                     modifier = Modifier
                         .align(Alignment.TopStart)

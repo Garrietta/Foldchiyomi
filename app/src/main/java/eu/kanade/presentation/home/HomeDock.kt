@@ -42,6 +42,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
+/** @param badge is short, like a number. Empty for a dot. */
 @Immutable
 data class DockPlace(
     val label: String,
