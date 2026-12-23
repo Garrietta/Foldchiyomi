@@ -39,6 +39,12 @@ for i,k in enumerate(LIB,1):
         c.execute('insert into chapter values(?,?,?,?,null,?,?,?,?,?,0,?,?)',(cid,i,f'/{t}/{j}',f'#{j}',j,now-(n-j)*30*day-5*day,n-j,b'{}',int(read),pg,now-(i%5)*day-(0 if i%4==0 and n-j<3 else (n-j)*30*day)-i*60000))
         if (j==rd and rd) or pg:c.execute('insert or replace into history values(?,?,?,?,60000)',(cid,i,cid,now-i*3600000-(1000 if j==rd else 0)))
 LAST=dict(c.execute('select manga_id,max(id) from chapter group by manga_id').fetchall())
+if MODE=='boxes':
+    CATS=[('Spider-Man Collection',4),('Horror and the Supernatural',3),('Transformers',2),('Indie and Creator-Owned',2),('Star Wars',1),('X-Men',0)]
+    m=1
+    for q,(n,k) in enumerate(CATS):
+        cat=c.execute('insert into category(name,`order`,flags) values(?,?,0)',(n,q)).lastrowid
+        for _ in range(k):c.execute('insert into manga_category(manga_id,category_id) values(?,?)',(m,cat));m+=1
 c.commit();c.execute('pragma wal_checkpoint(TRUNCATE)');c.close()
 sh(f'rm -f {D}/databases/tachiyomi.db*; mkdir -p {D}/files/covers {D}/files/store');adb('push','tachiyomi.db',f'{D}/databases/tachiyomi.db');adb('push','stores.json',f'{D}/files/test_sources.json')
 adb('push','ci/covers/.',f'{D}/files/covers/')
@@ -165,6 +171,28 @@ if MODE.startswith('probe'):
     size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='read':size(*OPEN);read('open',True);size(*COVER);read('cover',False)
+if MODE=='boxes':
+    def seen():x=ui();return re.findall(r'content-desc="([^"]*?, \d+ comics?)"',x),re.findall(r'text="(Library|Spider-Man Collection|Star Wars|Transformers|X-Men|Not sorted yet)"',x)
+    for k,sz in (('cover',COVER),('open',OPEN)):
+        size(*sz);start(9);shot(f'{k}-b0-boxes');print('BOXES',k,seen(),flush=True)
+        m=find('Spider-Man Collection, .*?')
+        if not m:print('NO BOX',flush=True);continue
+        a=list(map(int,m[0]));X,Y=(a[0]+a[2])//2,(a[1]+a[3])//2
+        S.run(['adb','shell','settings put global animator_duration_scale 6'],capture_output=True);start(8)
+        sh(f'input tap {X} {Y}')
+        for q in range(7):shot(f'{k}-b1-opening-{q}')
+        time.sleep(4);shot(f'{k}-b2-open');print('OPEN',seen(),flush=True);sh('input keyevent 4')
+        for q in range(4):shot(f'{k}-b3-closing-{q}')
+        time.sleep(4);S.run(['adb','shell','settings put global animator_duration_scale 1'],capture_output=True);start(8);print('CLOSED',seen(),flush=True)
+        t=time.time();tap('Transformers, .*?',wait=2);shot(f'{k}-b4-transformers');print('OPEN',seen(),flush=True)
+        tap('Library',wait=2);print('AFTER BAR',seen(),flush=True)
+        tap('X-Men, .*?',wait=2);shot(f'{k}-b5-empty');back(2);print('AFTER BACK',seen(),flush=True)
+        tap('Not sorted yet, .*?',wait=2);shot(f'{k}-b6-unsorted');tap('Stores',wait=3);tap('Library.*?',last=True,wait=3);print('BACK FROM STORES',seen(),flush=True)
+        back(2);print('AFTER BACK',seen(),flush=True)
+        tap('Search',wait=1.5);shot(f'{k}-b7-search0');sh('input text o');time.sleep(3);shot(f'{k}-b7-search');back(1);back(2);print('AFTER SEARCH',seen(),flush=True)
+        x=ui();tap('Star Wars, .*?',wait=2);x=ui();n=[v for v in re.findall(r'content-desc="([^"]+)"',x) if v not in('Library','Stores','Search','More options')];print('IN STAR WARS',n[:8],flush=True)
+        shot(f'{k}-b8-starwars')
+        size(*(OPEN if k=='cover' else COVER));time.sleep(3);print('FOLDED WHILE OPEN',seen(),flush=True);shot(f'{k}-b9-folded');back(2);print('AFTER BACK',seen(),flush=True);size(*sz)
 if MODE=='roomy':
     def bar():
         x=ui();m=re.findall(r'<node[^>]*?content-desc="(Library|Stores|New issues|More)[^"]*"[^>]*?selected="(true|false)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
