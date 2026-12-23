@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -14,11 +16,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
@@ -39,14 +44,18 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import eu.kanade.tachiyomi.R
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import tachiyomi.domain.manga.model.MangaCover
 
 /** Archivo Condensed (SIL Open Font License), narrow enough for a title to be read down a spine. */
@@ -313,7 +322,11 @@ fun BookInHand(
     val thickness = spineThickness(issues)
     val pictureHeight = height / 4
     val titleTop = 20.dp
-    val coverImage = rememberCoverImage(cover, with(LocalDensity.current) { width.roundToPx() })
+    val coverImage = rememberCoverImage(
+        cover = cover,
+        widthPx = with(LocalDensity.current) { width.roundToPx() },
+        forScreen = false,
+    )
     val art = rememberSpineArt(cover)
     val plainTitle = rememberPlainTitle(name, width)
     val spineTitle = rememberSpineTitle(
@@ -322,42 +335,88 @@ fun BookInHand(
         length = height - pictureHeight - titleTop - 10.dp,
         largest = min(thickness * 0.56f, 27.dp),
     )
-    Box(
-        modifier = modifier
-            .size(width, height)
-            .comicSurface(name, onClickLabel, onClick)
-            .drawBehind {
-                val pose = BookPose(size, thickness.toPx(), BookViewingDistance.toPx())
-                drawSoftShadow(
-                    center = Offset(size.width * 0.46f, size.height - 2.dp.toPx()),
-                    radiusX = size.width / 2f + 30.dp.toPx(),
-                    radiusY = 17.dp.toPx(),
-                    alpha = 0.72f,
-                )
-                drawOnto(Size(pose.thickness, size.height), pose.spine) {
+    // Drawn once and off screen: turned and tapered pictures are the kind of thing that not every graphics chip gets
+    // right, and there's no need to work it all out again for every frame that the book is moved in
+    val density = LocalDensity.current
+    val picture by produceState<BookPicture?>(null, coverImage, art, plainTitle, spineTitle, density) {
+        if (coverImage.image == null && !coverImage.isMissing) return@produceState
+        value = withContext(Dispatchers.Default) {
+            drawBook(
+                density = density,
+                bookSize = with(density) { Size(width.toPx(), height.toPx()) },
+                thickness = with(density) { thickness.toPx() },
+                spine = { spineSize ->
                     drawSpine(
-                        size = Size(pose.thickness, this@drawBehind.size.height),
+                        size = spineSize,
                         art = art,
                         title = spineTitle,
                         titleTop = titleTop.toPx(),
                         pictureHeight = pictureHeight.toPx(),
                         light = Brush.horizontalGradient(
                             listOf(Color.Black.copy(alpha = 0.42f), Color.Black.copy(alpha = 0.12f)),
-                            endX = pose.thickness,
+                            endX = spineSize.width,
                         ),
                     )
-                }
-                drawOnto(Size(size.width, pose.thickness), pose.top) { drawPages(pose) }
-                drawOnto(size, pose.front) {
-                    drawFront(this@drawBehind.size, coverImage, art, plainTitle)
-                    drawSheen(this@drawBehind.size)
-                }
+                },
+                front = { frontSize ->
+                    drawFront(frontSize, coverImage, art, plainTitle)
+                    drawSheen(frontSize)
+                },
+            )
+        }
+    }
+    Box(
+        modifier = modifier
+            .size(width, height)
+            .comicSurface(name, onClickLabel, onClick)
+            .drawBehind {
+                val book = picture ?: return@drawBehind
+                drawSoftShadow(
+                    center = Offset(size.width * 0.46f, size.height - 2.dp.toPx()),
+                    radiusX = size.width / 2f + 30.dp.toPx(),
+                    radiusY = 17.dp.toPx(),
+                    alpha = 0.72f,
+                )
+                drawImage(book.image, topLeft = book.topLeft)
             },
     )
 }
 
-private fun DrawScope.drawPages(pose: BookPose) {
-    val area = Size(size.width, pose.thickness)
+@Immutable
+private class BookPicture(val image: ImageBitmap, val topLeft: Offset)
+
+private fun drawBook(
+    density: Density,
+    bookSize: Size,
+    thickness: Float,
+    spine: DrawScope.(Size) -> Unit,
+    front: DrawScope.(Size) -> Unit,
+): BookPicture {
+    val pose = with(density) { BookPose(bookSize, thickness, BookViewingDistance.toPx()) }
+    val left = floor(pose.corners.minOf { it.x }) - 1f
+    val top = floor(pose.corners.minOf { it.y }) - 1f
+    val image = ImageBitmap(
+        width = ceil(pose.corners.maxOf { it.x } - left).toInt() + 1,
+        height = ceil(pose.corners.maxOf { it.y } - top).toInt() + 1,
+    )
+    CanvasDrawScope().draw(
+        density = density,
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = Canvas(image),
+        size = Size(image.width.toFloat(), image.height.toFloat()),
+    ) {
+        translate(-left, -top) {
+            val spineSize = Size(thickness, bookSize.height)
+            drawOnto(spineSize, pose.spine) { spine(spineSize) }
+            val topSize = Size(bookSize.width, thickness)
+            drawOnto(topSize, pose.top) { drawPages(topSize) }
+            drawOnto(bookSize, pose.front) { front(bookSize) }
+        }
+    }
+    return BookPicture(image, Offset(left, top))
+}
+
+private fun DrawScope.drawPages(area: Size) {
     drawRect(Color(0xFFEFEBE2), size = area)
     val gap = 2.dp.toPx()
     var y = gap
@@ -372,7 +431,7 @@ private fun DrawScope.drawPages(pose: BookPose) {
 private class Corners(val topLeft: Offset, val topRight: Offset, val bottomRight: Offset, val bottomLeft: Offset)
 
 /** Where the corners of a book end up once it's turned to show its spine and tipped to show its top. */
-private class BookPose(size: Size, val thickness: Float, private val distance: Float) {
+private class BookPose(size: Size, thickness: Float, private val distance: Float) {
     private val center = Offset(size.width / 2f, size.height / 2f)
 
     // Seen from a little above and to the left of its middle
@@ -385,6 +444,9 @@ private class BookPose(size: Size, val thickness: Float, private val distance: F
     val front = Corners(project(-x, -y, z), project(x, -y, z), project(x, y, z), project(-x, y, z))
     val spine = Corners(project(-x, -y, -z), project(-x, -y, z), project(-x, y, z), project(-x, y, -z))
     val top = Corners(project(-x, -y, -z), project(x, -y, -z), project(x, -y, z), project(-x, -y, z))
+
+    val corners: List<Offset> = listOf(front, spine, top)
+        .flatMap { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft) }
 
     private fun project(x: Float, y: Float, z: Float): Offset {
         val turnedX = x * turnCos + z * turnSin
