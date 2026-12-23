@@ -96,6 +96,8 @@ prefs('');sh('logcat -c')
 def alive():return 'device' in S.run(['adb','get-state'],capture_output=True,text=True).stdout
 key='<string name="__PRIVATE_gemini_api_key">%s</string>'
 if MODE=='open':size(*OPEN);tour('open',True)
+if MODE.startswith('probe'):
+    size(*OPEN);start();shot(MODE+'-1');print('ALIVE1',alive());tap('Moth Court');shot(MODE+'-2');print('ALIVE2',alive());tap('Stores');shot(MODE+'-3');print('ALIVE3',alive());size(*COVER);start();shot(MODE+'-4');print('ALIVE4',alive())
 if MODE=='cover':size(*COVER);tour('cover',False)
 if MODE=='gemini':
     prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting');time.sleep(9);shot('g-02-sorted')
