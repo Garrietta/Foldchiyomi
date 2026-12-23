@@ -1,0 +1,35 @@
+12-23 14:11:48.191   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:11:50.515   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:11:51.569   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:11:55.674  6046  6046 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:11:55.680  6046  6046 I AndroidRuntime: Using default boot image
+12-23 14:11:55.680  6046  6046 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:11:55.785  6046  6046 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:11:56.885  6046  6046 D AndroidRuntime: Shutting down VM
+12-23 14:11:59.461  6070  6070 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:11:59.465  6070  6070 I AndroidRuntime: Using default boot image
+12-23 14:11:59.465  6070  6070 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:11:59.570  6070  6070 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:12:00.622  6070  6070 D AndroidRuntime: Shutting down VM
+12-23 14:12:04.574  6095  6095 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:12:04.578  6095  6095 I AndroidRuntime: Using default boot image
+12-23 14:12:04.578  6095  6095 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:12:04.681  6095  6095 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:12:05.773  6095  6095 D AndroidRuntime: Shutting down VM
+12-23 14:12:07.144   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:12:07.712   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:12:11.271   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:12:12.212   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:12:13.559   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:12:15.809   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:12:18.093   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:12:18.910   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:12:19.990   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:12:21.036   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:12:22.471   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 1248, 1972) d=0 taskParent=-1},
+12-23 14:12:24.548   560   587 V WindowManager:         {WCT{RemoteToken{705a32f Task{fb4e911 #10 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{3c5fa35 DefaultTaskDisplayArea@24967231}} leash=Surface(name=Task=10)/@0x410cd3 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:12:28.202  6214  6214 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:12:28.206  6214  6214 I AndroidRuntime: Using default boot image
+12-23 14:12:28.206  6214  6214 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:12:28.314  6214  6214 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:12:29.365  6214  6214 D AndroidRuntime: Shutting down VM
