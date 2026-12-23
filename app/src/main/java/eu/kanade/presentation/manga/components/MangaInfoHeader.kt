@@ -263,7 +263,7 @@ private fun MangaSummary(
             {
                 // Fades into the page: tinted on the open phone, plain on the cover screen
                 val pageColor = if (tabletUi) {
-                    MaterialTheme.colorScheme.surfaceContainer
+                    MaterialTheme.colorScheme.background
                 } else {
                     MaterialTheme.colorScheme.background
                 }
@@ -322,4 +322,3 @@ private fun TagsChip(
         )
     }
 }
-

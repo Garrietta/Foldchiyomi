@@ -23,8 +23,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +50,8 @@ import eu.kanade.presentation.scene.rememberSpineArt
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.system.copyToClipboard
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -66,6 +70,7 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.clickableNoIndication
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 /** The top of a comic's first page: what it's called, when it ran, who made it and where it came from. */
@@ -288,11 +293,15 @@ internal fun TurningCover(
     if (isDone) return
 
     var width by remember { mutableStateOf(0) }
-    val image = rememberCoverImage(cover, width.coerceAtLeast(1)).takeIf { width > 0 }
+    val largeCover = rememberCoverImage(cover, width.coerceAtLeast(1)).takeIf { width > 0 }
     val art = rememberSpineArt(cover)
+    // The small copy is there at once, having just been on the shelf
+    val picture = largeCover?.image ?: art.cover
+    val isReady by rememberUpdatedState(largeCover?.image != null)
     val turn = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        turn.animateTo(180f, tween(durationMillis = 850, delayMillis = 60, easing = PageEasing))
+        withTimeoutOrNull(LongestWait) { snapshotFlow { isReady }.first { it } }
+        turn.animateTo(180f, tween(durationMillis = 850, easing = PageEasing))
         isDone = true
     }
     Box(
@@ -306,14 +315,15 @@ internal fun TurningCover(
             }
             .drawBehind {
                 if (turn.value > 90f) {
-                    // The inside of the cover
-                    drawRect(SceneColors.Paper)
+                    // The inside of the cover, which gives way to the page it comes down on
+                    drawRect(SceneColors.Paper, alpha = ((180f - turn.value) / 45f).coerceIn(0f, 1f))
                     return@drawBehind
                 }
                 drawRect(art.color)
-                image?.image?.let { drawCover(it, Size(size.width, size.height)) }
+                picture?.let { drawCover(it, Size(size.width, size.height)) }
             },
     )
 }
 
+private val LongestWait = 350.milliseconds
 private val PageEasing = CubicBezierEasing(0.45f, 0.05f, 0.25f, 1f)
