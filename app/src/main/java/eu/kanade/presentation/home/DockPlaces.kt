@@ -266,10 +266,9 @@ private suspend fun PointerInputScope.slideAlong(
             change.consume()
             val moved = change.position - down.position
             val millis = change.uptimeMillis - down.uptimeMillis
+            if (moved.getDistance() > viewConfiguration.touchSlop) isSlowTap = false
             // Any longer and it was to see the name
-            if (moved.getDistance() > viewConfiguration.touchSlop || millis > viewConfiguration.longPressTimeoutMillis) {
-                isSlowTap = false
-            }
+            if (millis > viewConfiguration.longPressTimeoutMillis) isSlowTap = false
             if (isUp) {
                 // A flick can be over in so few events that there's little to tell its speed at the end by
                 val overall = moved.x * 1000 / millis.coerceAtLeast(1)
@@ -295,5 +294,5 @@ private val LightMarker = Color(0xFFD6E6F5)
 private val AWAY_ABOVE = 72.dp
 
 /** A second. */
-private val FLICK_SPEED = 250.dp
+private val FLICK_SPEED = 125.dp
 private const val HOLD_MILLIS = 200L

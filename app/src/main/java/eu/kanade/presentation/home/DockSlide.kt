@@ -25,6 +25,9 @@ internal class DockSlide(private val haptics: HapticFeedback) {
     var lit: Int? by mutableStateOf(null)
         private set
 
+    /** Every place the finger has been on since it was put down. */
+    private val passed = mutableSetOf<Int?>()
+
     /** @param farAbove how high the finger has to be to mean none of them. */
     fun follow(position: Offset, farAbove: Float) {
         val nearest = if (position.y < farAbove) null else nearest(position.x)
@@ -34,6 +37,7 @@ internal class DockSlide(private val haptics: HapticFeedback) {
             )
         }
         lit = nearest
+        passed += nearest
         finger = when (nearest) {
             null -> null
             else -> position.x.coerceIn(spans.values.minOf { it.center.x }, spans.values.maxOf { it.center.x })
@@ -44,11 +48,12 @@ internal class DockSlide(private val haptics: HapticFeedback) {
      * Where to go when the finger is lifted, or null to stay.
      *
      * @param from the place it was at before.
-     * @param speed along the bar, a second. A flick that didn't make it to the next place still goes there.
+     * @param speed along the bar, a second. A flick that didn't make it to the next place still goes there. Coming
+     * back to the place it was at isn't one, however fast.
      */
     fun chosen(from: Int, speed: Float, flick: Float): Int? {
         val nearest = lit ?: return null
-        if (nearest != from || abs(speed) < flick) return nearest
+        if (passed.any { it != from } || abs(speed) < flick) return nearest
         val here = spans[from]?.center?.x ?: return nearest
         return spans.entries
             .filter { (_, span) -> if (speed > 0) span.center.x > here else span.center.x < here }
@@ -60,6 +65,7 @@ internal class DockSlide(private val haptics: HapticFeedback) {
     fun letGo() {
         finger = null
         lit = null
+        passed.clear()
     }
 
     private fun nearest(x: Float): Int? = spans.entries.minByOrNull { (_, span) -> abs(span.center.x - x) }?.key

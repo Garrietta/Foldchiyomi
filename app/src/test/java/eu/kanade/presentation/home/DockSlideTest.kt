@@ -58,8 +58,20 @@ class DockSlideTest {
         slide.chosen(from = 1, speed = 900f, flick = 400f) shouldBe 2
         slide.chosen(from = 1, speed = -900f, flick = 400f) shouldBe 0
         slide.chosen(from = 1, speed = 100f, flick = 400f) shouldBe 1
+        slide.letGo()
         follow(20f)
         slide.chosen(from = 0, speed = -900f, flick = 400f) shouldBe 0
+    }
+
+    @Test
+    fun `coming back to where it was isn't a flick`() {
+        follow(70f)
+        follow(110f)
+        follow(80f)
+        slide.chosen(from = 1, speed = -900f, flick = 400f) shouldBe 1
+        slide.letGo()
+        follow(70f)
+        slide.chosen(from = 1, speed = -900f, flick = 400f) shouldBe 0
     }
 
     @Test
