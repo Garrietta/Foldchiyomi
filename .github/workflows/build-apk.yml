@@ -19,4 +19,4 @@ jobs:
           (cd out; sha256sum app.apk > sum.txt; cat sum.txt; split -b 40m app.apk part-; rm app.apk)
           echo '* -text' > .git/info/attributes
           git config user.name shots; git config user.email shots@local
-          git checkout --orphan claude/tmp-shots-out; git rm -rfq --cached .; git add -f out; git commit -qm apk; git push -f origin claude/tmp-shots-out
+          git checkout --orphan claude/tmp-apk-out; git rm -rfq --cached .; git add -f out; git commit -qm apk; git push -f origin claude/tmp-apk-out
