@@ -50,7 +50,7 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
-    onClickRefresh: () -> Unit,
+    onClickRefresh: (() -> Unit)?,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomManga: () -> Unit,
     onClickSortWithGemini: () -> Unit,
@@ -59,6 +59,7 @@ fun LibraryToolbar(
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     isOnBookcase: Boolean = false,
+    navigateUp: (() -> Unit)? = null,
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
         selectedCount = selectedCount,
@@ -80,6 +81,7 @@ fun LibraryToolbar(
         isBeingSorted = isBeingSorted,
         scrollBehavior = scrollBehavior,
         isOnBookcase = isOnBookcase,
+        navigateUp = navigateUp,
     )
 }
 
@@ -90,13 +92,14 @@ private fun LibraryRegularToolbar(
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     onClickFilter: () -> Unit,
-    onClickRefresh: () -> Unit,
+    onClickRefresh: (() -> Unit)?,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomManga: () -> Unit,
     onClickSortWithGemini: () -> Unit,
     isBeingSorted: Boolean,
     scrollBehavior: TopAppBarScrollBehavior?,
     isOnBookcase: Boolean,
+    navigateUp: (() -> Unit)?,
 ) {
     val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
     SearchToolbar(
@@ -105,7 +108,7 @@ private fun LibraryRegularToolbar(
         titleContent = {
             Row(
                 // Clear of the bookcase's frame, in line with the first book
-                modifier = Modifier.padding(start = if (isOnBookcase) 8.dp else 0.dp),
+                modifier = Modifier.padding(start = if (isOnBookcase && navigateUp == null) 8.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -124,6 +127,7 @@ private fun LibraryRegularToolbar(
                 }
             }
         },
+        navigateUp = navigateUp,
         searchQuery = searchQuery,
         onChangeSearchQuery = onSearchQueryChange,
         actions = {
@@ -140,7 +144,7 @@ private fun LibraryRegularToolbar(
             }
             val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
             AppBarActions(
-                listOf(
+                listOfNotNull(
                     // Out of the way on the bookcase, unless it explains why comics are missing
                     if (isOnBookcase && !hasFilters) {
                         AppBar.OverflowAction(
@@ -163,10 +167,9 @@ private fun LibraryRegularToolbar(
                         title = stringResource(MR.strings.action_update_library),
                         onClick = onClickGlobalUpdate,
                     ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_category),
-                        onClick = onClickRefresh,
-                    ),
+                    onClickRefresh?.let {
+                        AppBar.OverflowAction(title = stringResource(MR.strings.action_update_category), onClick = it)
+                    },
                     AppBar.OverflowAction(
                         title = stringResource(MR.strings.action_open_random_manga),
                         onClick = onClickOpenRandomManga,

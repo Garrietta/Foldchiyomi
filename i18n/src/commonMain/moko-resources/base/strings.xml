@@ -73,6 +73,8 @@
     <string name="held_nothing_library">Comics you add from the stores go on this shelf</string>
     <string name="held_nothing_store">Tap a comic to take it off the wall</string>
     <string name="action_filter_sort_view">Filter, sort and view</string>
+    <string name="box_unsorted">Not sorted yet</string>
+    <string name="box_empty">Nothing in this box yet</string>
     <string name="action_display_bookshelf">Bookshelf</string>
     <string name="action_display_store_wall">Shop wall</string>
     <string name="store_search">Search %1$s</string>
@@ -109,10 +111,10 @@
     <string name="gemini_key_new">New Gemini API key</string>
     <string name="gemini_key_set">Set. Tap to replace or remove it.</string>
     <string name="gemini_key_missing">Add your own key to have Gemini sort your library.</string>
-    <string name="gemini_key_explanation">Gemini starts sorting as soon as you save this: it makes shelves and moves your comics on to them. You can undo it.\n\nThe key stays on this phone and is only ever sent to Google.</string>
+    <string name="gemini_key_explanation">Gemini starts sorting as soon as you save this: it makes a box for everything that belongs together and puts your comics in them. You can undo it.\n\nThe key stays on this phone and is only ever sent to Google.</string>
     <string name="gemini_key_get">Get a key from Google AI Studio</string>
     <string name="gemini_keep_sorted">Keep my library sorted</string>
-    <string name="gemini_keep_sorted_summary">Puts new comics on the right shelf by itself. Comics you move by hand stay where you put them.</string>
+    <string name="gemini_keep_sorted_summary">Puts new comics in the right box by itself. Comics you move by hand stay where you put them.</string>
     <string name="gemini_sort_again">Sort everything again</string>
     <string name="gemini_sort_again_summary">Starts over with your whole library, including comics you’ve moved.</string>
     <string name="gemini_undo">Undo the last sort</string>

@@ -632,11 +632,6 @@ class LibraryViewModel(
             .asState(viewModelScope)
     }
 
-    fun getRandomLibraryItemForCurrentCategory(): LibraryItem? {
-        val state = state.value
-        return state.getItemsForCategoryId(state.activeCategory?.id).randomOrNull()
-    }
-
     fun showSettingsDialog() {
         dialog.update { Dialog.SettingsSheet }
     }
@@ -699,22 +694,16 @@ class LibraryViewModel(
         }
     }
 
-    fun selectAll() {
+    fun selectAll(items: List<LibraryItem>) {
         lastSelectionCategory = null
-        val state = state.value
-        selection.update { selection ->
-            selection.mutate { list ->
-                state.getItemsForCategoryId(state.activeCategory?.id).map { it.id }.let(list::addAll)
-            }
-        }
+        selection.update { selection -> selection + items.fastMap { it.id } }
     }
 
-    fun invertSelection() {
+    fun invertSelection(items: List<LibraryItem>) {
         lastSelectionCategory = null
-        val state = state.value
         selection.update { selection ->
             selection.mutate { list ->
-                val itemIds = state.getItemsForCategoryId(state.activeCategory?.id).fastMap { it.id }
+                val itemIds = items.fastMap { it.id }
                 val (toRemove, toAdd) = itemIds.partition { it in list }
                 list.removeAll(toRemove)
                 list.addAll(toAdd)
@@ -845,6 +834,14 @@ class LibraryViewModel(
         fun getItemsForCategory(category: Category): List<LibraryItem> {
             return groupedFavorites[category].orEmpty().mapNotNull { libraryData.favoritesById[it] }
         }
+
+        /** One that [manga] is in. */
+        fun categoryOf(manga: LibraryManga): Category {
+            return displayedCategories.find { it.id in manga.categories } ?: displayedCategories.first()
+        }
+
+        /** Everything in the library, one category after the other. */
+        fun getAllItems(): List<LibraryItem> = displayedCategories.flatMap(::getItemsForCategory).distinctBy { it.id }
 
         fun getItemCountForCategory(category: Category): Int? {
             return if (showMangaCount || !searchQuery.isNullOrEmpty()) groupedFavorites[category]?.size else null

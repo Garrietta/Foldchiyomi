@@ -41,6 +41,9 @@ private fun loadSceneImage(resources: Resources, @DrawableRes id: Int): ImageBit
 fun preloadFirstScene(resources: Resources) {
     loadSceneImage(resources, R.drawable.scene_shelf)
     loadSceneImage(resources, R.drawable.scene_shelf_ledge)
+    loadSceneImage(resources, R.drawable.scene_box_back)
+    loadSceneImage(resources, R.drawable.scene_box_front)
+    loadSceneImage(resources, R.drawable.scene_box_lid)
 }
 
 /**
@@ -89,4 +92,4 @@ fun DrawScope.drawSceneAt(image: ImageBitmap, topLeft: Offset, width: Float) {
     )
 }
 
-private const val SCENES_KEPT = 8
+private const val SCENES_KEPT = 11

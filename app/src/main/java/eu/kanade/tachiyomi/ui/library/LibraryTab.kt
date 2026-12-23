@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -45,9 +46,13 @@ import eu.kanade.presentation.components.spineShadow
 import eu.kanade.presentation.components.spreadPage
 import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
+import eu.kanade.presentation.library.components.LibraryBookcase
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
+import eu.kanade.presentation.library.components.LibraryToolbarTitle
 import eu.kanade.presentation.library.components.LocalComicsGuide
+import eu.kanade.presentation.library.components.OnShelves
+import eu.kanade.presentation.library.components.comicBoxOf
 import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
 import eu.kanade.presentation.more.onboarding.GETTING_STARTED_URL
 import eu.kanade.presentation.scene.Ledge
@@ -162,6 +167,30 @@ data object LibraryTab : Tab {
             if (pickedId != null && pickedId !in favorites) heldViewModel.putBack()
         }
 
+        // On the bookcase every category is a box, and one of them can be open. A search looks in all of them
+        val isSearching = !state.searchQuery.isNullOrEmpty()
+        var openBoxId by rememberSaveable { mutableStateOf<Long?>(null) }
+        val boxes = remember(state.libraryData, state.displayedCategories, showBookshelf) {
+            if (!showBookshelf || state.displayedCategories.all { it.isSystemCategory }) {
+                emptyList()
+            } else {
+                state.displayedCategories
+                    // What still has to be sorted comes after everything that has been
+                    .sortedBy { it.isSystemCategory }
+                    .map { comicBoxOf(it, state.getItemsForCategory(it)) }
+            }
+        }
+        val openBox = boxes.find { it.id == openBoxId }.takeIf { !isSearching }
+        val showsBoxes = boxes.isNotEmpty() && openBox == null && !isSearching
+        val shownItems = remember(state.libraryData, state.activeCategory, openBox?.id, showBookshelf) {
+            when {
+                openBox != null -> state.getItemsForCategory(openBox.category)
+                showBookshelf -> state.getAllItems()
+                else -> state.activeCategory?.let(state::getItemsForCategory).orEmpty()
+            }
+        }
+        val shownCategory = if (showBookshelf) openBox?.category else state.activeCategory
+
         val hasNothing = !state.isLoading && state.isLibraryEmpty &&
             state.searchQuery.isNullOrEmpty() && !state.hasActiveFilters
         val handPage: @Composable (HeldComic?, Boolean, Modifier) -> Unit = { comic, fillsScreen, modifier ->
@@ -185,24 +214,31 @@ data object LibraryTab : Tab {
         val shelfPage: @Composable () -> Unit = {
             Scaffold(
                 topBar = { scrollBehavior ->
-                    val title = state.getToolbarTitle(
-                        defaultTitle = stringResource(MR.strings.label_library),
-                        defaultCategoryTitle = stringResource(MR.strings.label_default),
-                        page = state.coercedActiveCategoryIndex,
-                    )
+                    val title = if (showBookshelf) {
+                        LibraryToolbarTitle(
+                            text = openBox?.name ?: stringResource(MR.strings.label_library),
+                            numberOfManga = shownItems.size.takeIf { state.showMangaCount },
+                        )
+                    } else {
+                        state.getToolbarTitle(
+                            defaultTitle = stringResource(MR.strings.label_library),
+                            defaultCategoryTitle = stringResource(MR.strings.label_default),
+                            page = state.coercedActiveCategoryIndex,
+                        )
+                    }
                     LibraryToolbar(
                         hasActiveFilters = state.hasActiveFilters,
                         selectedCount = state.selection.size,
                         title = title,
                         onClickUnselectAll = viewModel::clearSelection,
-                        onClickSelectAll = viewModel::selectAll,
-                        onClickInvertSelection = viewModel::invertSelection,
+                        onClickSelectAll = { viewModel.selectAll(shownItems) },
+                        onClickInvertSelection = { viewModel.invertSelection(shownItems) },
                         onClickFilter = viewModel::showSettingsDialog,
-                        onClickRefresh = { onClickRefresh(state.activeCategory) },
+                        onClickRefresh = shownCategory?.let { { onClickRefresh(it) } },
                         onClickGlobalUpdate = { onClickRefresh(null) },
                         onClickOpenRandomManga = {
                             scope.launch {
-                                val randomItem = viewModel.getRandomLibraryItemForCurrentCategory()
+                                val randomItem = shownItems.randomOrNull()
                                 if (randomItem != null) {
                                     navigator.push(MangaScreen(randomItem.libraryManga.manga.id))
                                 } else {
@@ -225,6 +261,7 @@ data object LibraryTab : Tab {
                         // For scroll overlay when no tab
                         scrollBehavior = scrollBehavior.takeIf { !state.showCategoryTabs && !showBookshelf },
                         isOnBookcase = showBookshelf,
+                        navigateUp = { openBoxId = null }.takeIf { openBox != null },
                     )
                 },
                 bottomBar = {
@@ -260,6 +297,41 @@ data object LibraryTab : Tab {
                             },
                             onOpenGettingStarted = { handler.openUri(GETTING_STARTED_URL) },
                             modifier = Modifier.padding(contentPadding),
+                        )
+                    }
+                    showBookshelf -> {
+                        LibraryBookcase(
+                            onShelves = if (showsBoxes) {
+                                // One that nothing in it gets through the filters is no use here
+                                OnShelves.Boxes(boxes.filter { !state.hasActiveFilters || it.count > 0 })
+                            } else {
+                                OnShelves.Comics(shownItems, boxId = openBox?.id)
+                            },
+                            // Only a comic that can be seen in hand is missing from its place
+                            heldId = held?.manga?.id.takeIf { tabletUi || pickedId != null },
+                            selection = state.selection,
+                            searchQuery = state.searchQuery,
+                            hasActiveFilters = state.hasActiveFilters,
+                            contentPadding = contentPadding,
+                            onOpenBox = { box ->
+                                viewModel.updateActiveCategoryIndex(state.displayedCategories.indexOf(box.category))
+                                openBoxId = box.id
+                            },
+                            onClickManga = { manga ->
+                                if (state.selectionMode) {
+                                    viewModel.toggleSelection(openBox?.category ?: state.categoryOf(manga), manga)
+                                } else {
+                                    heldViewModel.pick(manga.id)
+                                }
+                            },
+                            onLongClickManga = { manga ->
+                                viewModel.toggleRangeSelection(openBox?.category ?: state.categoryOf(manga), manga)
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            },
+                            onRefresh = { onClickRefresh(shownCategory) },
+                            onGlobalSearchClicked = {
+                                navigator.push(GlobalSearchScreen(viewModel.state.value.searchQuery ?: ""))
+                            },
                         )
                     }
                     else -> {
@@ -298,9 +370,6 @@ data object LibraryTab : Tab {
                                 navigator.push(GlobalSearchScreen(viewModel.state.value.searchQuery ?: ""))
                             },
                             getItemCountForCategory = { state.getItemCountForCategory(it) },
-                            showBookshelf = showBookshelf,
-                            // Only a comic that can be seen in hand is missing from its place
-                            heldId = held?.manga?.id.takeIf { tabletUi || pickedId != null },
                             getDisplayMode = { viewModel.getDisplayMode() },
                             getColumnsForOrientation = { viewModel.getColumnsForOrientation(it) },
                             getItemsForCategory = { state.getItemsForCategory(it) },
@@ -353,7 +422,7 @@ data object LibraryTab : Tab {
                 LibrarySettingsDialog(
                     onDismissRequest = onDismissRequest,
                     viewModel = settingsViewModel,
-                    category = state.activeCategory,
+                    category = shownCategory,
                 )
             }
             is LibraryViewModel.Dialog.ChangeCategory -> {
@@ -396,11 +465,12 @@ data object LibraryTab : Tab {
         }
 
         val isHeldUp = !tabletUi && pickedId != null
-        BackHandler(enabled = state.selectionMode || isHeldUp || state.searchQuery != null) {
+        BackHandler(enabled = state.selectionMode || isHeldUp || state.searchQuery != null || openBox != null) {
             when {
                 state.selectionMode -> viewModel.clearSelection()
                 isHeldUp -> heldViewModel.putBack()
                 state.searchQuery != null -> viewModel.search(null)
+                openBox != null -> openBoxId = null
             }
         }
 
@@ -454,7 +524,12 @@ data object LibraryTab : Tab {
 
         LaunchedEffect(Unit) {
             launch { queryEvent.receiveAsFlow().collect(viewModel::search) }
-            launch { requestSettingsSheetEvent.receiveAsFlow().collectLatest { viewModel.showSettingsDialog() } }
+            launch {
+                // Back to the boxes first, like the back button
+                requestSettingsSheetEvent.receiveAsFlow().collectLatest {
+                    if (openBoxId != null) openBoxId = null else viewModel.showSettingsDialog()
+                }
+            }
         }
     }
 

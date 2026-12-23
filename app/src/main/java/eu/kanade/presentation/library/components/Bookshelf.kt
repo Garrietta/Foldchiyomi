@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -94,6 +96,49 @@ internal fun Bookshelf(
     onGlobalSearchClicked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val shelves = remember(items) { arrange(items) }
+    Bookcase(
+        shelves = shelves,
+        contentPadding = contentPadding,
+        modifier = modifier,
+        header = if (searchQuery.isNullOrEmpty()) {
+            null
+        } else {
+            {
+                GlobalSearchItem(
+                    modifier = Modifier.fillMaxWidth(),
+                    searchQuery = searchQuery,
+                    onClick = onGlobalSearchClicked,
+                )
+            }
+        },
+    ) { shelf, scale ->
+        Shelf(
+            books = shelf,
+            scale = scale,
+            heldId = heldId,
+            selection = selection,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            modifier = Modifier.width(SceneWidth * scale),
+        )
+    }
+}
+
+/**
+ * As many shelves as it takes for [shelves] and to fill the page.
+ *
+ * @param shelf puts what belongs there on one, at a scale of what its picture was measured in.
+ */
+@Composable
+internal fun <T> Bookcase(
+    shelves: List<T>,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    header: (@Composable () -> Unit)? = null,
+    shelf: @Composable (T, Float) -> Unit,
+) {
     val shelfImage = rememberSceneImage(R.drawable.scene_shelf)
     val layoutDirection = LocalLayoutDirection.current
 
@@ -114,7 +159,6 @@ internal fun Bookshelf(
         val viewportHeight = maxHeight
         val covered = contentPadding.calculateBottomPadding()
 
-        val shelves = remember(items) { arrange(items) }
         val rows = remember(shelves, bookcases, viewportHeight, covered, shelfHeight) {
             // The bookcase doesn't end where the comics do: it fills the page, and carries on under what covers it
             val filled = shelves.chunked(bookcases)
@@ -125,16 +169,8 @@ internal fun Bookshelf(
             filled + List(needed - filled.size) { emptyList() }
         }
 
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
-            if (!searchQuery.isNullOrEmpty()) {
-                item(key = "global-search", contentType = "global-search") {
-                    GlobalSearchItem(
-                        modifier = Modifier.fillMaxWidth(),
-                        searchQuery = searchQuery,
-                        onClick = onGlobalSearchClicked,
-                    )
-                }
-            }
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            if (header != null) item(key = "header", contentType = "header") { header() }
             itemsIndexed(items = rows, contentType = { _, _ -> "shelf" }) { _, row ->
                 Row(
                     modifier = Modifier
@@ -148,17 +184,7 @@ internal fun Bookshelf(
                             )
                         },
                 ) {
-                    row.forEach { shelf ->
-                        Shelf(
-                            books = shelf,
-                            scale = scale,
-                            heldId = heldId,
-                            selection = selection,
-                            onClick = onClick,
-                            onLongClick = onLongClick,
-                            modifier = Modifier.width(SceneWidth * scale),
-                        )
-                    }
+                    row.forEach { shelf(it, scale) }
                 }
             }
         }
@@ -404,7 +430,7 @@ private fun pickFacesOut(items: List<LibraryItem>): Set<Long> {
 private val CoverShape = RoundedCornerShape(2.dp)
 
 // Measured on the rendered shelf
-private val ShelfHeight = 198.dp
+internal val ShelfHeight = 198.dp
 private val ShelfBoard = 17.dp
 private val ShelfStart = 20.dp
 private val ShelfRoom = 433.dp

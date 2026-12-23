@@ -42,8 +42,6 @@ fun LibraryContent(
     onRefresh: () -> Boolean,
     onGlobalSearchClicked: () -> Unit,
     getItemCountForCategory: (Category) -> Int?,
-    showBookshelf: Boolean,
-    heldId: Long?,
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getItemsForCategory: (Category) -> List<LibraryItem>,
@@ -58,7 +56,6 @@ fun LibraryContent(
         val pagerState = rememberPagerState(currentPage) { categories.size }
 
         val scope = rememberCoroutineScope()
-        var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
 
         if (showPageTabs && categories.isNotEmpty() && (categories.size > 1 || !categories.first().isSystemCategory)) {
             LaunchedEffect(categories) {
@@ -78,19 +75,10 @@ fun LibraryContent(
             )
         }
 
-        PullRefresh(
-            refreshing = isRefreshing,
+        LibraryPullRefresh(
             enabled = selection.isEmpty(),
-            onRefresh = {
-                val started = onRefresh()
-                if (!started) return@PullRefresh
-                scope.launch {
-                    // Fake refresh status but hide it after a second as it's a long running task
-                    isRefreshing = true
-                    delay(1.seconds)
-                    isRefreshing = false
-                }
-            },
+            onRefresh = onRefresh,
+            page = pagerState.currentPage,
         ) {
             LibraryPager(
                 state = pagerState,
@@ -100,8 +88,6 @@ fun LibraryContent(
                 searchQuery = searchQuery,
                 onGlobalSearchClicked = onGlobalSearchClicked,
                 getCategoryForPage = { page -> categories[page] },
-                showBookshelf = showBookshelf,
-                heldId = heldId,
                 getDisplayMode = getDisplayMode,
                 getColumnsForOrientation = getColumnsForOrientation,
                 getItemsForCategory = getItemsForCategory,
@@ -121,4 +107,33 @@ fun LibraryContent(
             onChangeCurrentPage(pagerState.currentPage)
         }
     }
+}
+
+/** @param page what's being refreshed. Going to another one is the end of it. */
+@Composable
+internal fun LibraryPullRefresh(
+    enabled: Boolean,
+    onRefresh: () -> Boolean,
+    modifier: Modifier = Modifier,
+    page: Any? = null,
+    content: @Composable () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var isRefreshing by remember(page) { mutableStateOf(false) }
+    PullRefresh(
+        refreshing = isRefreshing,
+        enabled = enabled,
+        onRefresh = {
+            val started = onRefresh()
+            if (!started) return@PullRefresh
+            scope.launch {
+                // Fake refresh status but hide it after a second as it's a long running task
+                isRefreshing = true
+                delay(1.seconds)
+                isRefreshing = false
+            }
+        },
+        modifier = modifier,
+        content = content,
+    )
 }

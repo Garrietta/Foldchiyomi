@@ -41,8 +41,6 @@ fun LibraryPager(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
     getCategoryForPage: (Int) -> Category,
-    showBookshelf: Boolean,
-    heldId: Long?,
     getDisplayMode: (Int) -> PreferenceMutableState<LibraryDisplayMode>,
     getColumnsForOrientation: (Boolean) -> PreferenceMutableState<Int>,
     getItemsForCategory: (Category) -> List<LibraryItem>,
@@ -76,20 +74,6 @@ fun LibraryPager(
 
         val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
         val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
-
-        if (showBookshelf) {
-            Bookshelf(
-                items = items,
-                heldId = heldId,
-                selection = selection,
-                contentPadding = contentPadding,
-                searchQuery = searchQuery,
-                onClick = onClickManga,
-                onLongClick = onLongClickManga,
-                onGlobalSearchClicked = onGlobalSearchClicked,
-            )
-            return@HorizontalPager
-        }
 
         val displayMode by getDisplayMode(page)
         val preferredColumns by if (displayMode != LibraryDisplayMode.List) {
@@ -152,7 +136,7 @@ fun LibraryPager(
 }
 
 @Composable
-private fun LibraryPagerEmptyScreen(
+internal fun LibraryPagerEmptyScreen(
     searchQuery: String?,
     hasActiveFilters: Boolean,
     contentPadding: PaddingValues,
