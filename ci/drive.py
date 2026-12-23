@@ -123,7 +123,7 @@ if MODE=='fold':
                 sh('wm size %dx%d'%s[:2]);time.sleep([.15,.4,.8,1.5][i%4])
         time.sleep(3);tap('Wait') if find("Pixel Launcher isn't responding") else None;shot('f-'+name);q=pid();print('FOLD',name,'ok' if p==q and p else 'DIED',p,q,flush=True)
         if p!=q:start()
-    prefs(key%'test');size(*OPEN);start(16);folds('1-library')
+    prefs(key%'test');size(*OPEN);start(16);folds('1-library');print('FOLD on first shelf',bool(find('Iron Orchard')));tap('Fantasy and folklore',wait=2);folds('1b-second');print('FOLD on second shelf',bool(find('Moth Court')));tap('Heroes and space',wait=2)
     tap('Iron Orchard',wait=2);folds('2-held')
     tap('All issues',wait=3);folds('3-issues');back(2);tap('Stores',wait=3);folds('4-stores')
     tap('Ink &amp; Staple, .*?',wait=3)
