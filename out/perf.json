@@ -1,0 +1,218 @@
+{
+ "frames": {
+  "library scroll": {
+   "Total frames rendered": "68",
+   "Janky frames": "67",
+   "50th percentile": "500",
+   "90th percentile": "800",
+   "95th percentile": "850",
+   "99th percentile": "1000",
+   "Number Missed Vsync": "28",
+   "Number Slow UI thread": "23"
+  },
+  "take a comic": {
+   "Total frames rendered": "16",
+   "Janky frames": "16",
+   "50th percentile": "450",
+   "90th percentile": "650",
+   "95th percentile": "900",
+   "99th percentile": "900",
+   "Number Missed Vsync": "7",
+   "Number Slow UI thread": "5"
+  },
+  "open a series": {
+   "Total frames rendered": "42",
+   "Janky frames": "39",
+   "50th percentile": "350",
+   "90th percentile": "550",
+   "95th percentile": "800",
+   "99th percentile": "1400",
+   "Number Missed Vsync": "32",
+   "Number Slow UI thread": "19"
+  },
+  "stores": {
+   "Total frames rendered": "23",
+   "Janky frames": "23",
+   "50th percentile": "700",
+   "90th percentile": "1150",
+   "95th percentile": "1200",
+   "99th percentile": "1300",
+   "Number Missed Vsync": "19",
+   "Number Slow UI thread": "15"
+  },
+  "wire wall": {
+   "Total frames rendered": "34",
+   "Janky frames": "34",
+   "50th percentile": "850",
+   "90th percentile": "1150",
+   "95th percentile": "1150",
+   "99th percentile": "1200",
+   "Number Missed Vsync": "23",
+   "Number Slow UI thread": "16"
+  },
+  "new issues": {
+   "Total frames rendered": "16",
+   "Janky frames": "16",
+   "50th percentile": "800",
+   "90th percentile": "1200",
+   "95th percentile": "1250",
+   "99th percentile": "1250",
+   "Number Missed Vsync": "10",
+   "Number Slow UI thread": "9"
+  },
+  "fold ten times": {
+   "Total frames rendered": "57",
+   "Janky frames": "57",
+   "50th percentile": "600",
+   "90th percentile": "900",
+   "95th percentile": "950",
+   "99th percentile": "1100",
+   "Number Missed Vsync": "38",
+   "Number Slow UI thread": "44"
+  },
+  "turn ten pages": {
+   "Total frames rendered": "14",
+   "Janky frames": "14",
+   "50th percentile": "400",
+   "90th percentile": "750",
+   "95th percentile": "900",
+   "99th percentile": "900",
+   "Number Missed Vsync": "4",
+   "Number Slow UI thread": "4"
+  }
+ },
+ "mem": {
+  "library": {
+   "TOTAL PSS": 141990,
+   "Java Heap": 20552,
+   "Native Heap": 61806,
+   "Graphics": 0,
+   "Activities": 1,
+   "Views": 11
+  },
+  "library scrolled": {
+   "TOTAL PSS": 144590,
+   "Java Heap": 11136,
+   "Native Heap": 76006,
+   "Graphics": 0,
+   "Activities": 1,
+   "Views": 11
+  },
+  "after touring": {
+   "TOTAL PSS": 228699,
+   "Java Heap": 9900,
+   "Native Heap": 157441,
+   "Graphics": 0,
+   "Activities": 1,
+   "Views": 15
+  },
+  "after ten folds": {
+   "TOTAL PSS": 242100,
+   "Java Heap": 13920,
+   "Native Heap": 165005,
+   "Graphics": 0,
+   "Activities": 1,
+   "Views": 15
+  },
+  "reader": {
+   "TOTAL PSS": 0,
+   "Java Heap": 0,
+   "Native Heap": 0,
+   "Graphics": 0,
+   "Activities": 0,
+   "Views": 0
+  },
+  "reader later": {
+   "TOTAL PSS": 210154,
+   "Java Heap": 24200,
+   "Native Heap": 110765,
+   "Graphics": 0,
+   "Activities": 2,
+   "Views": 38
+  }
+ },
+ "start": {
+  "open": {
+   "first frame": [
+    1667,
+    1823,
+    1859,
+    1881,
+    1881,
+    1919,
+    2021,
+    2120,
+    2513,
+    2678,
+    3386,
+    3449
+   ],
+   "fully drawn": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  },
+  "cover": {
+   "first frame": [
+    942,
+    963,
+    967,
+    1000,
+    1007,
+    1030,
+    1031,
+    1076,
+    1082,
+    1088,
+    1098,
+    1143
+   ],
+   "fully drawn": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ]
+  }
+ },
+ "cpu ms": {
+  "library scroll": 11660,
+  "take a comic": 2770,
+  "open a series": 5290,
+  "stores": 5070,
+  "wire wall": 6740,
+  "new issues": 4190,
+  "fold ten times": 5410,
+  "turn ten pages": 12690
+ },
+ "fold recreates": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ]
+}

@@ -1,0 +1,12 @@
+12-23 14:51:13.870   571   591 V WindowManager:         {WCT{RemoteToken{dae72dc Task{23949a6 #36 type=standard A=10209:app.foldchiyomi.foss}}} m=CHANGE f=NONE p=WCT{RemoteToken{ae1f22a DefaultTaskDisplayArea@169069833}} leash=Surface(name=Task=36)/@0x221b5c6 sb=Rect(0, 0 - 1248, 1972) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1},
+12-23 14:51:22.675   571   591 V WindowManager:         {WCT{RemoteToken{dae72dc Task{23949a6 #36 type=standard A=10209:app.foldchiyomi.foss}}} m=CLOSE f=NONE leash=Surface(name=Task=36)/@0x221b5c6 sb=Rect(0, 0 - 2448, 1848) eb=Rect(0, 0 - 2448, 1848) d=0 taskParent=-1}
+12-23 14:51:31.826  8214  8214 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:51:31.829  8214  8214 I AndroidRuntime: Using default boot image
+12-23 14:51:31.829  8214  8214 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:51:31.907  8214  8214 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:51:32.986  8214  8214 D AndroidRuntime: Shutting down VM
+12-23 14:51:37.083  8243  8243 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-23 14:51:37.087  8243  8243 I AndroidRuntime: Using default boot image
+12-23 14:51:37.087  8243  8243 I AndroidRuntime: Leaving lock profiling enabled
+12-23 14:51:37.170  8243  8243 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-23 14:51:38.210  8243  8243 D AndroidRuntime: Shutting down VM
