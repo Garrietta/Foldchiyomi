@@ -63,6 +63,7 @@ import eu.kanade.presentation.scene.HandMenuItem
 import eu.kanade.presentation.scene.NavPillSpace
 import eu.kanade.presentation.scene.SceneColors
 import eu.kanade.presentation.scene.navigationBarHeight
+import eu.kanade.presentation.scene.orSceneWidth
 import eu.kanade.presentation.scene.sceneCount
 import eu.kanade.presentation.scene.statusBarHeight
 import eu.kanade.presentation.scene.takenFromShelf
@@ -101,8 +102,9 @@ fun StoreStreet(
             .background(SceneColors.Road),
     ) {
         val headerHeight = statusBarHeight() + 58.dp
-        val storesInRow = sceneCount(maxWidth.value, unit = TileWidth.value, atLeast = 2)
-        val scale = maxWidth / (TileWidth * storesInRow)
+        val width = maxWidth.orSceneWidth()
+        val storesInRow = sceneCount(width.value, unit = TileWidth.value, atLeast = 2)
+        val scale = width / (TileWidth * storesInRow)
         val doors = remember(stores) {
             if (stores == null) return@remember emptyList()
             buildList<Store?> {
