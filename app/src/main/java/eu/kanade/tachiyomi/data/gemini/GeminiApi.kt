@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.gemini
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.await
+import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -19,7 +20,12 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import tachiyomi.core.common.util.lang.withIOContext
+import java.io.IOException
+import java.io.InterruptedIOException
+import kotlin.random.Random
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** Asks Gemini a question that has a JSON answer, with the user's own key. */
 @Inject
@@ -38,8 +44,8 @@ class GeminiApi(
             }
             .cookieJar(CookieJar.NO_COOKIES)
             .cache(null)
-            .readTimeout(3.minutes)
-            .callTimeout(4.minutes)
+            .readTimeout(90.seconds)
+            .callTimeout(2.minutes)
             .build()
     }
 
@@ -51,22 +57,15 @@ class GeminiApi(
         val key = preferences.apiKey.get().trim()
         if (key.isEmpty()) throw GeminiException(GeminiException.Reason.BadKey)
 
-        val firstChoice = preferences.model.get().ifEmpty { DEFAULT_MODEL }
+        val models = (listOf(preferences.model.get().ifEmpty { DEFAULT_MODEL }) + MODELS).distinct()
         try {
-            generate(key, firstChoice, instructions, question, schema)
+            askAround(models) { model -> generate(key, model, instructions, question, schema) }
         } catch (e: GeminiException) {
-            val secondChoice = when (e.reason) {
-                // Retired, or not offered to newer accounts
-                GeminiException.Reason.NoSuchModel -> findModel(key)
-                GeminiException.Reason.Busy -> BACKUP_MODEL
-                // Every model has a daily allowance of its own on a free key, and the smaller one's is far larger
-                GeminiException.Reason.OverLimit -> BACKUP_MODEL
-                else -> null
-            }
-            if (secondChoice == null || secondChoice == firstChoice) throw e
-            generate(key, secondChoice, instructions, question, schema).also {
-                if (e.reason == GeminiException.Reason.NoSuchModel) preferences.model.set(secondChoice)
-            }
+            // Retired, or not offered to newer accounts
+            if (e.reason != GeminiException.Reason.NoSuchModel) throw e
+            val model = findModel(key) ?: throw e
+            askAround(listOf(model)) { generate(key, it, instructions, question, schema) }
+                .also { preferences.model.set(model) }
         }
     }
 
@@ -199,7 +198,9 @@ class GeminiApi(
     private companion object {
         const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
         const val DEFAULT_MODEL = "gemini-3.8-flash"
-        const val BACKUP_MODEL = "gemini-3.5-flash-lite"
+
+        /** In the order they're tried in. They are busy at different times, and each has an allowance of its own. */
+        val MODELS = listOf(DEFAULT_MODEL, "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
     }
 }
 
@@ -209,6 +210,48 @@ internal data class GeminiModel(
     val supportedGenerationMethods: List<String> = emptyList(),
 )
 
+private val PAUSES = listOf(3.seconds, 12.seconds, 30.seconds)
+
+/**
+ * Asks one model after the other until there's an answer, and all of them again after a pause for as long as that may
+ * help. Being too busy for a minute or two is nothing out of the ordinary for Gemini.
+ */
+internal suspend fun askAround(
+    models: List<String>,
+    pauses: List<Duration> = PAUSES,
+    ask: suspend (model: String) -> String,
+): String {
+    val left = models.toMutableList()
+    var problem = GeminiException(GeminiException.Reason.NoSuchModel)
+    for (round in 0..pauses.size) {
+        // Not at the same moment as everyone else who was turned away
+        if (round > 0) delay(pauses[round - 1] * Random.nextDouble(0.75, 1.25))
+        var isWorthWaiting = false
+        for (model in left.toList()) {
+            try {
+                return ask(model)
+            } catch (e: GeminiException) {
+                when (e.reason) {
+                    GeminiException.Reason.NoSuchModel -> left -= model
+                    GeminiException.Reason.NoAnswer, GeminiException.Reason.Unreadable -> problem = e
+                    GeminiException.Reason.Busy, GeminiException.Reason.OverLimit -> {
+                        problem = e
+                        isWorthWaiting = true
+                    }
+                    else -> throw e
+                }
+            } catch (e: IOException) {
+                if (e !is InterruptedIOException && e.cause !is InterruptedIOException) throw e
+                // It took too long, which is what being busy looks like as well
+                problem = GeminiException(GeminiException.Reason.Busy, cause = e)
+                isWorthWaiting = true
+            }
+        }
+        if (!isWorthWaiting) break
+    }
+    throw problem
+}
+
 /** What went wrong, going by the status and what Google wrote with it. */
 internal fun reasonFor(code: Int, message: String): GeminiException.Reason = when {
     // Has come with more than one status, and waiting doesn't help here the way it does with a limit
@@ -217,7 +260,7 @@ internal fun reasonFor(code: Int, message: String): GeminiException.Reason = whe
     code == 400 && message.contains("API key", ignoreCase = true) -> GeminiException.Reason.BadKey
     code == 404 -> GeminiException.Reason.NoSuchModel
     code == 429 -> GeminiException.Reason.OverLimit
-    code == 500 || code == 503 -> GeminiException.Reason.Busy
+    code == 500 || code in 502..504 -> GeminiException.Reason.Busy
     else -> GeminiException.Reason.Other
 }
 
@@ -239,6 +282,10 @@ class GeminiException(
     val details: String? = null,
     cause: Throwable? = null,
 ) : Exception(details ?: reason.name, cause) {
+
+    /** Whether it may well be over by itself in a while. */
+    val isTemporary: Boolean
+        get() = reason == Reason.Busy || reason == Reason.OverLimit
 
     enum class Reason { BadKey, NoCredit, OverLimit, Busy, NoSuchModel, NoAnswer, Unreadable, Other }
 }

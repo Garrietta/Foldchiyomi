@@ -15,7 +15,7 @@ val GeminiLibrarySorter.News.Failed.isAboutKey: Boolean
 /** Says how a sort went, and what can be done about it when it didn't go well. */
 fun GeminiLibrarySorter.News.message(context: Context): String = when (this) {
     is GeminiLibrarySorter.News.Sorted -> {
-        context.pluralStringResource(MR.plurals.gemini_sorted, shelves, comics, shelves)
+        context.pluralStringResource(MR.plurals.gemini_sorted, boxes, comics, boxes)
     }
     GeminiLibrarySorter.News.Undone -> context.stringResource(MR.strings.gemini_undone)
     is GeminiLibrarySorter.News.Failed -> when (error) {

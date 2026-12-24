@@ -28,7 +28,16 @@ class GeminiPreferences(
         emptySet(),
     )
 
-    /** Ids of the categories that were made for the shelves, as opposed to ones the user made. */
+    /** What is known about the comics, as JSON, so that each only has to be asked about once. */
+    val facts: Preference<String> = preferenceStore.getString(Preference.appStateKey("gemini_facts"), "")
+
+    /** A sort of the whole library that hasn't been finished, because Gemini couldn't be reached for one. */
+    val isSortPending: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("gemini_sort_pending"),
+        false,
+    )
+
+    /** Ids of the categories that were made for the boxes, as opposed to ones the user made. */
     val madeCategories: Preference<Set<String>> = preferenceStore.getStringSet(
         Preference.appStateKey("gemini_made_categories"),
         emptySet(),

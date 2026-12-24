@@ -495,7 +495,8 @@ data object LibraryTab : Tab {
                             if (news.isAboutKey) {
                                 context.stringResource(MR.strings.action_settings)
                             } else {
-                                context.stringResource(MR.strings.action_retry).takeIf { news.isAboutWholeLibrary }
+                                context.stringResource(MR.strings.action_retry)
+                                    .takeIf { news.isAboutWholeLibrary && !news.goesOn }
                             }
                         }
                         GeminiLibrarySorter.News.Undone -> null
