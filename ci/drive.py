@@ -95,18 +95,21 @@ class G(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def do_POST(self):
         q=json.loads(self.rfile.read(int(self.headers['content-length'])));log.append({'path':self.path,'key':self.headers.get('x-goog-api-key'),'body':q});print('GEMINI',self.path,flush=True)
-        if self.headers.get('x-goog-api-key')=='bad':
+        if len(log)<=BUSY[0]:
+            time.sleep(.5);r=json.dumps({'error':{'code':503,'message':'This model is currently experiencing high demand.','status':'UNAVAILABLE'}}).encode();self.send_response(503)
+        elif self.headers.get('x-goog-api-key')=='bad':
             r=json.dumps({'error':{'code':400,'message':'API key not valid. Please pass a valid API key.','status':'INVALID_ARGUMENT'}}).encode();self.send_response(400)
         else:
             t=q['contents'][0]['parts'][0]['text'];a=json.JSONDecoder().raw_decode(t[t.index('[{"number":1'):])[0]
-            if '"places"' in json.dumps(q['generationConfig']) :ans={'places':[{'comic':z['number'],'shelf':'Fantasy and folklore','after':0} for z in a]}
-            else:
-                sh_={'Heroes and space':[], 'Fantasy and folklore':[], 'Mysteries':[], 'Funny business':[]}
-                for z in a:
-                    g=z.get('genres','');k='Heroes and space' if re.search('Superhero|Science',g) else 'Mysteries' if re.search('Mystery|Horror|Crime|Noir',g) else 'Funny business' if 'Comedy' in g else 'Fantasy and folklore';sh_[k].append(z['number'])
-                ans={'shelves':[{'name':k,'comics':v} for k,v in sh_.items() if v]}
+            K=[('Storm Courier','Storm','Heroes','Marvel'),('Ninth Bell','Storm','Heroes','Marvel'),('Iron Orchard','Orchard','Heroes','Marvel'),('Noodle','Noodle','Heroes','Marvel'),('Moth|Bone|Salt','Moth','Horror','DC'),('Red Mer|Vesper|Low','Vane','Space','DC')]
+            def fact(z):
+                for pat,l,f,pu in K:
+                    if re.search(pat,z['title']):return dict(number=z['number'],title=z['title'],publisher=pu,lead=l,family=f,year=2000+z['number'])
+                return dict(number=z['number'],title=z['title'],publisher='Image',lead=z['title'],family=z['title'],year=0)
+            ans={'comics':[fact(z) for z in a]}
             time.sleep(4);r=json.dumps({'candidates':[{'content':{'parts':[{'text':json.dumps(ans)}],'role':'model'},'finishReason':'STOP'}]}).encode();self.send_response(200)
         self.send_header('content-type','application/json');self.send_header('content-length',str(len(r)));self.end_headers();self.wfile.write(r)
+BUSY=[int(os.environ.get('BUSY','0'))]
 threading.Thread(target=ThreadingHTTPServer(('0.0.0.0',8099),G).serve_forever,daemon=True).start()
 def me(k,x,y,w=0):sh(f'input motionevent {k} {int(x)} {int(y)}');time.sleep(w)
 def pile(x=None):
@@ -281,19 +284,31 @@ if MODE=='dock':
         p=spots();me('DOWN',*p[1],.5);shot(f'{k}-d5-held');me('UP',*p[1],1.5);print('HELD',at(),'want Stores',flush=True)
         p=spots();sh(f'input tap {p[3][0]} {p[3][1]}');time.sleep(2);print('TAP',at(),'want More',flush=True);shot(f'{k}-d6-more')
         p=spots();drag(p[3],(p[0][0]-150,p[0][1]));print('PAST the end',at(),'want Library',flush=True)
+def boxes_():return re.findall(r'content-desc="([^"]*?, \d+ comics?)"',ui())
 if MODE=='gemini':
-    prefs(key%'test');size(*OPEN);start(6);shot('g-01-sorting')
-    for _ in range(6):
+    # Busy for the first six questions: the fallbacks and one more round have to get through it
+    BUSY[0]=6;prefs(key%'test');size(*COVER);start(6);shot('g-01-sorting')
+    for _ in range(30):
         if find('Undo'):break
         time.sleep(1)
-    shot('g-02-sorted');tap('Undo',wait=1.5);shot('g-03-undone');time.sleep(4)
-    tap('More options',True,wait=1.5);tap('Sort with Gemini',wait=7);shot('g-05-sorted-again')
-    tap('Stores');tap('Ink &amp; Staple, .*?',wait=3)
+    shot('g-02-sorted');print('SORTED',boxes_(),[l['path'].split('/')[-1] for l in log],flush=True)
+    tap('Undo',wait=3);shot('g-03-undone');print('UNDONE',boxes_(),flush=True);time.sleep(4)
+    # Busy for longer than anyone waits: it says so once, and goes on by itself a minute later
+    n=len(log);BUSY[0]=n+16;tap('More options',True,wait=1.5);tap('Sort with Gemini',wait=5);shot('g-04-again')
+    for _ in range(90):
+        if find('.*goes on by itself.*'):break
+        time.sleep(1)
+    shot('g-05-busy');print('BUSY SAID',bool(find('.*goes on by itself.*')),len(log)-n,flush=True)
+    t=time.time()
+    for _ in range(100):
+        if any('Heroes' in b for b in boxes_()):break
+        time.sleep(1)
+    shot('g-06-went-on');print('WENT ON',int(time.time()-t),boxes_(),len(log)-n,flush=True)
+    n=len(log);tap('Stores');tap('Ink &amp; Staple, .*?',wait=3)
     if find('Go in'):tap('Go in',wait=4)
-    tap('Cactus Kid.*?',wait=3);tap('Add to library',wait=2);shot('g-05a-added');time.sleep(14);tap('Library',wait=2);tap('Fantasy and folklore');shot('g-05b-placed')
-    size(*COVER);start(8);shot('g-07-cover-sorted')
-    sh(f'am force-stop {P}');prefs(key%'bad');size(*OPEN);start(10);shot('g-08-bad-key');tap('Settings',wait=3);shot('g-09-settings');sh('input swipe 1800 1500 1800 700 300');time.sleep(1);shot('g-10-settings-down')
-    tap('Gemini API key',wait=2);shot('g-11-key')
+    tap('Cactus Kid.*?',wait=3);tap('Add to library',wait=2);time.sleep(16);back(1.5);back(1.5);tap('Library',wait=2);print('NEW ONE',boxes_(),len(log)-n,flush=True);shot('g-07-new-one')
+    sh(f'am force-stop {P}');start(12);print('RESTARTED',boxes_(),len(log)-n,flush=True)
+    tap('More options',True,wait=1.5);tap('Settings',wait=3);shot('g-08-settings')
     json.dump(log,open('out/gemini.json','w'),indent=1,ensure_ascii=False)
 if MODE=='fold':
     pid=lambda:sh(f'pidof {P}').strip()
