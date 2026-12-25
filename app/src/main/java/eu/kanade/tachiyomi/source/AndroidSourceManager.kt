@@ -59,6 +59,7 @@ class AndroidSourceManager(
                             registerStubSource(StubSource.from(it))
                         }
                     }
+                    TestSources.load().forEach { mutableMap[it.id] = it }
                     sourcesMapFlow.value = mutableMap
                 }
         }
