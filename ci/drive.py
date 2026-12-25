@@ -99,7 +99,7 @@ adb('push','dl/downloads',f'{D}/files/store/')
 S.run(['adb','pull',f'{D}/shared_prefs/{P}_preferences.xml','p.xml'],capture_output=True)
 x=open('p.xml').read() if os.path.exists('p.xml') else '<map></map>'
 def prefs(extra):
-    b=re.sub(r'\s*<boolean name="__APP_STATE_onboarding_complete"[^>]*>','',x)
+    print('FIRST START HAD SET IT','has_added_read_comics' in x,flush=True);b=re.sub(r'\s*<boolean name="__APP_STATE_(?:onboarding_complete|has_added_read_comics)"[^>]*>','',x)
     b=b.replace('</map>','<boolean name="__APP_STATE_onboarding_complete" value="true" /><string name="__APP_STATE_storage_dir">file://%s/files/store</string>%s</map>'%(D,extra)).replace('<map />','<map></map>')
     open('p2.xml','w').write(b);S.run(['adb','push','p2.xml',f'{D}/shared_prefs/{P}_preferences.xml'],capture_output=True)
     sh(f'chown -R {uid}:{uid} {D}/files {D}/databases {D}/shared_prefs; restorecon -RF {D}')
@@ -402,8 +402,9 @@ if MODE=='keep':
         time.sleep(4);shot(f'{k}-reader-later');print(k,'READING',sh('dumpsys activity activities | grep -m1 topResumedActivity').strip()[-90:],state(),flush=True);back(3);shot(f'{k}-after');back(2);back(2)
     read_in_store('k-03','Cactus Kid.*?');time.sleep(12);print('AFTER READING',state(),'ASKED',len(log),flush=True)
     start(8);shot('k-04-library');tap('Storm, .*?',wait=3);shot('k-05-storm')
-    prefs(base+'<boolean name="__APP_STATE_has_added_read_comics" value="true" /><boolean name="__APP_STATE_incognito_mode" value="true" /><boolean name="incognito_mode" value="true" />');size(*OPEN);start(9)
-    n=str(state());read_in_store('k-06','(?!Cactus).*?Foxglove.*?');print('INCOGNITO changed it',n!=str(state()),flush=True)
+    prefs(base+'<boolean name="__APP_STATE_has_added_read_comics" value="true" />');size(*OPEN);start(9)
+    time.sleep(12);tap('More',wait=2);tap('Incognito mode',wait=2);shot('k-06-private');tap('Library.*?',last=True,wait=2)
+    n=str(state());print('PRIVATE',n,flush=True);read_in_store('k-06','(?!Cactus).*?Foxglove.*?');print('INCOGNITO changed it',n!=str(state()),flush=True)
     tap('More',wait=2);tap('Settings',wait=2);tap('Library',last=True,wait=2.5);sh('input swipe 1800 1500 1800 300 300');sh('input swipe 1800 1500 1800 300 300');time.sleep(1.5);shot('k-07-setting')
 def boxes_():return re.findall(r'content-desc="([^"]*?, \d+ comics?)"',ui())
 if MODE=='gemini':
