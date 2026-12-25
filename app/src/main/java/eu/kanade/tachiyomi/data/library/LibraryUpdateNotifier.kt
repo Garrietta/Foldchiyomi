@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
@@ -157,6 +158,29 @@ class LibraryUpdateNotifier(
             setSmallIcon(R.drawable.ic_mihon)
 
             setContentIntent(NotificationReceiver.openErrorLogPendingActivity(context, uri))
+        }
+    }
+
+    /**
+     * Says that a source has a check to go through before its comics can be updated, and opens its page for that.
+     */
+    fun showSiteCheckNotification(check: SiteCheck) {
+        val id = siteCheckNotificationId(check.sourceId)
+        val text = context.pluralStringResource(MR.plurals.site_check_waiting, check.comics.size, check.comics.size)
+        context.notify(id, Notifications.CHANNEL_LIBRARY_ERROR) {
+            setContentTitle(context.stringResource(MR.strings.site_check_title, check.sourceName))
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            setSmallIcon(R.drawable.ic_mihon)
+            setContentIntent(
+                PendingIntent.getActivity(
+                    context,
+                    id,
+                    WebViewActivity.newSiteCheckIntent(context, check),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            setAutoCancel(true)
         }
     }
 
@@ -379,6 +403,9 @@ class LibraryUpdateNotifier(
     companion object {
         const val HELP_WARNING_URL =
             "https://mihon.app/docs/faq/library#why-am-i-warned-about-large-bulk-updates-and-downloads"
+
+        /** Every source has its own, and none of them is one of [Notifications]. */
+        fun siteCheckNotificationId(sourceId: Long): Int = "site_check_$sourceId".hashCode()
     }
 }
 

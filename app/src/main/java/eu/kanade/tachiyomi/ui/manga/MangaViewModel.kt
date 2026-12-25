@@ -39,10 +39,13 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
+import eu.kanade.tachiyomi.data.library.SiteChecks
+import eu.kanade.tachiyomi.data.library.asksForBrowser
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.system.toast
@@ -54,6 +57,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -104,6 +108,7 @@ class MangaViewModel(
     private val trackChapter: TrackChapter,
     private val downloadManager: DownloadManager,
     private val downloadCache: DownloadCache,
+    private val siteChecks: SiteChecks,
     private val getMangaAndChapters: GetMangaWithChapters,
     private val getDuplicateLibraryManga: GetDuplicateLibraryManga,
     private val getAvailableScanlators: GetAvailableScanlators,
@@ -307,8 +312,28 @@ class MangaViewModel(
                 with(context) { e.formattedMessage }
             }
 
+            val check = if (e.asksForBrowser()) {
+                siteChecks.add(state.source, state.manga, listOf(state.manga.id))?.also(siteChecks::acknowledge)
+            } else {
+                null
+            }
+
             viewModelScope.launch {
-                snackbarHostState.showSnackbar(message = message)
+                if (check == null) {
+                    snackbarHostState.showSnackbar(message = message)
+                    return@launch
+                }
+                val result = snackbarHostState.showSnackbar(
+                    message = context.stringResource(MR.strings.site_check_title, check.sourceName),
+                    actionLabel = context.stringResource(MR.strings.site_check_open),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    context.startActivity(WebViewActivity.newSiteCheckIntent(context, check))
+                    siteChecks.passed.first { it == check.sourceId }
+                    fetchAllFromSource(manualFetch = manualFetch)
+                }
             }
         }
     }

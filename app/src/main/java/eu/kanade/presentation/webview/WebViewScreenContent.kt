@@ -79,6 +79,8 @@ fun WebViewScreenContent(
     onClearCookies: (String) -> Unit,
     headers: Map<String, String> = emptyMap(),
     onUrlChange: (String) -> Unit = {},
+    onPageShown: () -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -120,6 +122,7 @@ fun WebViewScreenContent(
                 scope.launch {
                     val html = view.getHtml()
                     showCloudflareHelp = "window._cf_chl_opt" in html || "Ray ID is" in html
+                    if (!showCloudflareHelp) onPageShown()
                 }
             }
 
@@ -321,6 +324,7 @@ fun WebViewScreenContent(
                 }
             }
         },
+        bottomBar = bottomBar,
     ) { contentPadding ->
         // We need to key the WebView composable to the window object since simply updating the WebView composable will
         // not cause it to re-invoke the WebView factory and render the new current window's WebView. This lets us

@@ -1105,6 +1105,12 @@
     <string name="learn_more">Tap to learn more</string>
     <string name="notification_cover_update_failed">Failed to update cover</string>
     <string name="notification_first_add_to_library">Please add the entry to your library before doing this</string>
+    <string name="site_check_title">%1$s wants to check your browser first</string>
+    <string name="site_check_open">Open</string>
+    <string name="site_check_explanation">%1$s checks who’s there before it lets the app in. Once the comic shows up, you’re through.</string>
+    <string name="site_check_not_yet">It doesn’t let the app in yet. Finish the check on the page first.</string>
+    <string name="site_check_go_on">Go on updating</string>
+    <string name="site_check_trying">Trying…</string>
     <string name="library_errors_help">For help on how to fix library update errors, see %1$s</string>
     <string name="skipped_reason_completed">Skipped because series is complete</string>
     <string name="skipped_reason_not_caught_up">Skipped because there are unread issues</string>

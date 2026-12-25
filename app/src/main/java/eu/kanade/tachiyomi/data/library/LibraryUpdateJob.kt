@@ -22,9 +22,12 @@ import androidx.work.workDataOf
 import dev.zacsweers.metro.Inject
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.source.UnmeteredSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.UpdateStrategy
 import eu.kanade.tachiyomi.util.storage.getUriCompat
+import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -34,6 +37,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -76,6 +80,7 @@ import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalAtomicApi::class)
 class LibraryUpdateJob(private val context: Context, workerParams: WorkerParameters) :
@@ -101,6 +106,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     @Inject private lateinit var notifier: LibraryUpdateNotifier
 
+    @Inject private lateinit var siteChecks: SiteChecks
+
     private var mangaToUpdate: List<LibraryManga> = mutableListOf()
 
     override suspend fun doWork(): Result {
@@ -122,10 +129,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         setForegroundSafely()
 
-        libraryPreferences.lastUpdatedTimestamp.set(Clock.System.now().toEpochMilliseconds())
-
-        val categoryId = inputData.getLong(KEY_CATEGORY, -1L)
-        addMangaToQueue(categoryId)
+        val sourceId = inputData.getLong(KEY_SOURCE, -1L)
+        if (sourceId != -1L) {
+            addWaitingMangaToQueue(sourceId)
+        } else {
+            libraryPreferences.lastUpdatedTimestamp.set(Clock.System.now().toEpochMilliseconds())
+            addMangaToQueue(inputData.getLong(KEY_CATEGORY, -1L))
+        }
 
         return withIOContext {
             try {
@@ -237,6 +247,16 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     }
 
     /**
+     * Adds what couldn't be updated before because the source had a check to go through first.
+     */
+    private suspend fun addWaitingMangaToQueue(sourceId: Long) {
+        val waiting = siteChecks.get(sourceId)?.comics.orEmpty().toSet()
+        mangaToUpdate = getLibraryManga.await().filter { it.id in waiting }.sortedBy { it.manga.title }
+        // They may have left the library in the meantime
+        siteChecks.letIn(sourceId, waiting - mangaToUpdate.map { it.id }.toSet())
+    }
+
+    /**
      * Method that updates manga in [mangaToUpdate]. It's called in a background thread, so it's safe
      * to do heavy operations or network calls here.
      * For each manga it calls [updateManga] and updates the notification showing the current
@@ -250,6 +270,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         val currentlyUpdatingManga = CopyOnWriteArrayList<Manga>()
         val newUpdates = CopyOnWriteArrayList<Pair<Manga, Array<Chapter>>>()
         val failedUpdates = CopyOnWriteArrayList<Pair<Manga, String?>>()
+        val newChecks = CopyOnWriteArrayList<SiteCheck>()
+        val letInAgain = CopyOnWriteArrayList<Long>()
         val hasDownloads = AtomicBoolean(false)
         val timeZone = TimeZone.currentSystemDefault()
         val fetchWindow = fetchInterval.getWindow(Clock.System.now().toLocalDateTime(timeZone).date, timeZone)
@@ -259,13 +281,28 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 .map { mangaInSource ->
                     async {
                         semaphore.withPermit {
-                            mangaInSource.forEach { libraryManga ->
+                            val source = sourceManager.getOrStub(mangaInSource.first().manga.source)
+                            val isLongQueue = source !is UnmeteredSource && mangaInSource.size > SHORT_QUEUE
+                            // Comics in a row that the source didn't want to give without a check
+                            val refused = mutableListOf<Pair<Manga, String?>>()
+                            var isLetIn = false
+
+                            mangaInSource.forEachIndexed { index, libraryManga ->
+                                // One after the other without a break is what makes sites suspicious to begin with
+                                if (isLongQueue && index > 0 && refused.size < REFUSALS) delay(PAUSE)
                                 val manga = libraryManga.manga
                                 ensureActive()
 
+                                if (refused.size >= REFUSALS) {
+                                    // It would say the same about the rest of them, and like the app even less
+                                    refused += manga to null
+                                    progressCount.incrementAndFetch()
+                                    return@forEachIndexed
+                                }
+
                                 // Don't continue to update if manga is not in library
                                 if (getManga.await(manga.id)?.favorite != true) {
-                                    return@forEach
+                                    return@forEachIndexed
                                 }
 
                                 withUpdateNotification(
@@ -276,6 +313,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                     try {
                                         val newChapters = updateManga(manga, fetchWindow)
                                             .sortedByDescending { it.sourceOrder }
+
+                                        // So it wasn't about the source after all
+                                        isLetIn = true
+                                        failedUpdates.addAll(refused)
+                                        refused.clear()
 
                                         if (newChapters.isNotEmpty()) {
                                             val chaptersToDownload = filterChaptersForDownload.await(manga, newChapters)
@@ -305,9 +347,28 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                             )
                                             else -> e.message
                                         }
-                                        failedUpdates.add(manga to errorMessage)
+                                        if (e.asksForBrowser()) {
+                                            refused += manga to errorMessage
+                                        } else {
+                                            failedUpdates.add(manga to errorMessage)
+                                            // It may not have been what we wanted, but it was an answer
+                                            isLetIn = isLetIn || e is NoChaptersException ||
+                                                e is SourceNotInstalledException ||
+                                                (e is HttpException && e.code == 404)
+                                        }
                                     }
                                 }
+                            }
+
+                            val updated = mangaInSource.map { it.id } - refused.map { (manga, _) -> manga.id }.toSet()
+                            if (isLetIn && siteChecks.letIn(source.id, updated) && refused.isEmpty()) {
+                                letInAgain += source.id
+                            } else if (isLetIn && refused.isEmpty()) {
+                                context.cancelNotification(LibraryUpdateNotifier.siteCheckNotificationId(source.id))
+                            }
+                            if (refused.isNotEmpty()) {
+                                val check = siteChecks.add(source, refused.first().first, refused.map { it.first.id })
+                                if (check != null) newChecks += check else failedUpdates.addAll(refused)
                             }
                         }
                     }
@@ -323,6 +384,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 downloadManager.startDownloads()
             }
         }
+
+        newChecks.forEach(notifier::showSiteCheckNotification)
+        letInAgain.forEach { goOn(context, it) }
 
         if (failedUpdates.isNotEmpty()) {
             writeErrorFile(failedUpdates)?.let { errorFile ->
@@ -435,6 +499,16 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
          */
         private const val KEY_CATEGORY = "category"
 
+        /**
+         * Key for the source whose waiting comics to update.
+         */
+        private const val KEY_SOURCE = "source"
+
+        /** After this many in a row it's the source, and not the comic. */
+        private const val REFUSALS = 2
+        private const val SHORT_QUEUE = 5
+        private val PAUSE = 1.seconds
+
         fun setupTask(
             context: Context,
             prefInterval: Int? = null,
@@ -507,6 +581,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             workManager.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
 
             return true
+        }
+
+        /** Updates what was waiting for a source to let the app in. If there's an update already, after that. */
+        fun goOn(context: Context, sourceId: Long) {
+            context.cancelNotification(LibraryUpdateNotifier.siteCheckNotificationId(sourceId))
+            val request = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
+                .addTag(TAG)
+                .addTag(WORK_NAME_MANUAL)
+                .setInputData(workDataOf(KEY_SOURCE to sourceId))
+                .build()
+            context.workManager.enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
         fun stop(context: Context) {

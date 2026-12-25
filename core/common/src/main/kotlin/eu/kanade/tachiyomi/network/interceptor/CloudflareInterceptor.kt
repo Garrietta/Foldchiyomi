@@ -20,7 +20,11 @@ import okhttp3.Response
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 class CloudflareInterceptor(
     private val context: Context,
@@ -29,6 +33,13 @@ class CloudflareInterceptor(
 ) : WebViewInterceptor(context, defaultUserAgentProvider) {
 
     private val executor = ContextCompat.getMainExecutor(context)
+
+    private val sites = ConcurrentHashMap<String, Site>()
+
+    /** @property refused the clearance that a check ended without replacing, and when that was. */
+    private class Site {
+        var refused: Pair<String?, TimeMark>? = null
+    }
 
     override fun shouldIntercept(response: Response): Boolean {
         // Check if Cloudflare anti-bot is on
@@ -43,11 +54,30 @@ class CloudflareInterceptor(
         response: Response,
     ): Response {
         try {
+            val sent = response.networkResponse?.request?.header("Cookie")?.let(clearance::find)?.groupValues?.get(1)
             response.close()
-            cookieManager.remove(request.url, COOKIE_NAMES, 0)
-            val oldCookie = cookieManager.get(request.url)
-                .firstOrNull { it.name == "cf_clearance" }
-            resolveWithWebView(request, oldCookie)
+
+            // A page has many pictures, and one check is enough for all of them
+            val site = sites.computeIfAbsent(request.url.host) { Site() }
+            synchronized(site) {
+                val current = clearanceFor(request)
+                val isNew = current != null && current.value != sent
+                if (!isNew) {
+                    // Somebody has to look at this one. Asking again only makes the site more suspicious
+                    val refused = site.refused
+                    if (refused != null && refused.first == current?.value && refused.second.elapsedNow() < REST) {
+                        throw CloudflareBypassException()
+                    }
+                    cookieManager.remove(request.url, COOKIE_NAMES, 0)
+                    try {
+                        resolveWithWebView(request, clearanceFor(request))
+                        site.refused = null
+                    } catch (e: CloudflareBypassException) {
+                        site.refused = clearanceFor(request)?.value to TimeSource.Monotonic.markNow()
+                        throw e
+                    }
+                }
+            }
 
             return chain.proceed(request)
         }
@@ -58,6 +88,10 @@ class CloudflareInterceptor(
         } catch (e: Exception) {
             throw IOException(e)
         }
+    }
+
+    private fun clearanceFor(request: Request): Cookie? {
+        return cookieManager.get(request.url).firstOrNull { it.name == "cf_clearance" }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -171,4 +205,8 @@ class CloudflareInterceptor(
 private val SERVER_CHECK = arrayOf("cloudflare-nginx", "cloudflare")
 private val COOKIE_NAMES = listOf("cf_clearance")
 
-private class CloudflareBypassException : Exception()
+private val clearance = Regex("cf_clearance=([^;]*)")
+private val REST = 2.minutes
+
+/** The site wants a person to look at its check. */
+class CloudflareBypassException : Exception()

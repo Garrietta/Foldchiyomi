@@ -110,6 +110,14 @@
         <item quantity="other">%1$d entries were skipped</item>
     </plurals>
 
+    <plurals name="site_check_waiting">
+        <item quantity="one">Open its page once, and the comic that’s waiting updates by itself.</item>
+        <item quantity="other">Open its page once, and the %1$d comics that are waiting update by themselves.</item>
+    </plurals>
+    <plurals name="site_check_through">
+        <item quantity="one">You’re through. The comic is being updated.</item>
+        <item quantity="other">You’re through. %1$d comics are being updated.</item>
+    </plurals>
     <plurals name="notification_update_error">
         <item quantity="one">%1$d update failed</item>
         <item quantity="other">%1$d updates failed</item>

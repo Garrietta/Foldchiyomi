@@ -24,6 +24,8 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.gemini.GeminiLibrarySorter
 import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
+import eu.kanade.tachiyomi.data.library.SiteCheck
+import eu.kanade.tachiyomi.data.library.SiteChecks
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -97,6 +99,7 @@ class LibraryViewModel(
     private val trackerManager: TrackerManager,
     private val geminiPreferences: GeminiPreferences,
     private val geminiLibrarySorter: GeminiLibrarySorter,
+    private val siteChecks: SiteChecks,
 ) : ViewModel() {
 
     init {
@@ -105,6 +108,7 @@ class LibraryViewModel(
 
     val isBeingSorted = geminiLibrarySorter.isSorting
     val sortingNews = geminiLibrarySorter.news
+    val siteCheckNews = siteChecks.news
     val hasGeminiKey: Boolean
         get() = geminiPreferences.apiKey.get().isNotBlank()
 
@@ -622,6 +626,8 @@ class LibraryViewModel(
     fun undoSorting() = geminiLibrarySorter.undo()
 
     fun acknowledge(news: GeminiLibrarySorter.News) = geminiLibrarySorter.acknowledge(news)
+
+    fun acknowledge(check: SiteCheck) = siteChecks.acknowledge(check)
 
     fun getDisplayMode(): PreferenceMutableState<LibraryDisplayMode> {
         return libraryPreferences.displayMode.asState(viewModelScope)

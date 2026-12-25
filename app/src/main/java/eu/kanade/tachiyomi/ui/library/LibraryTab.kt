@@ -78,6 +78,7 @@ import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.manga.track.TrackInfoDialogHomeScreen
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
+import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collectLatest
@@ -86,6 +87,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.feature.migration.config.MigrationConfigScreen
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.category.model.Category
@@ -481,6 +483,26 @@ data object LibraryTab : Tab {
         LaunchedEffect(state.isLoading) {
             if (!state.isLoading) {
                 (context as? MainActivity)?.ready = true
+            }
+        }
+
+        LaunchedEffect(Unit) {
+            viewModel.siteCheckNews.filterNotNull().collect { check ->
+                viewModel.acknowledge(check)
+                val result = snackbarHostState.showSnackbar(
+                    message = context.stringResource(MR.strings.site_check_title, check.sourceName) + ". " +
+                        context.pluralStringResource(
+                            MR.plurals.site_check_waiting,
+                            check.comics.size,
+                            check.comics.size,
+                        ),
+                    actionLabel = context.stringResource(MR.strings.site_check_open),
+                    withDismissAction = true,
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    context.startActivity(WebViewActivity.newSiteCheckIntent(context, check))
+                }
             }
         }
 
