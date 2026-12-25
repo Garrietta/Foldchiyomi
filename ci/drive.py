@@ -29,7 +29,7 @@ title=lambda b:b['t']+(f" ({b['y']}-)" if b['on'] else f" ({b['y']})")
 cov=lambda b:f'{D}/files/covers/{b["id"]}.jpg'
 STORES=[(1001,'Splash Page'),(1002,'Panel House'),(1003,'Ink & Staple'),(1004,'Longbox Local'),(1005,'Midnight Comics'),(1006,'Paper Route')]
 SRC=lambda i:1003 if MODE=='guard' and i%3 else STORES[i%6][0]
-SITE=dict(site='http://10.0.2.2:8098') if MODE=='guard' else {}
+SITE=dict(site='http://10.0.2.2:8098') if MODE in('guard','keep') else {}
 json.dump([dict(id=i,name=n,**(SITE if i==1003 else {}),comics=[dict(t=title(b),by=b['w'],blurb=b['blurb'],tags=b['tags'],status=1 if b['on'] else 2,cover=cov(b),n=b['n']) for b in (B[k*4:]+B[:k*4])]) for k,(i,n) in enumerate(STORES)],open('stores.json','w'))
 for s in('','-wal','-shm'):S.run(['adb','pull',f'{D}/databases/tachiyomi.db{s}','.'],capture_output=True)
 c=sqlite3.connect('tachiyomi.db');now=int(time.time()*1000);day=86400000;cid=0
@@ -41,6 +41,19 @@ for i,k in enumerate(LIB,1):
         c.execute('insert into chapter values(?,?,?,?,null,?,?,?,?,?,0,?,?)',(cid,i,f'/{t}/{j}',f'#{j}',j,now-(n-j)*30*day-5*day,n-j,b'{}',int(read),pg,now-(i%5)*day-(0 if i%4==0 and n-j<3 else (n-j)*30*day)-i*60000))
         if (j==rd and rd) or pg:c.execute('insert or replace into history values(?,?,?,?,60000)',(cid,i,cid,now-i*3600000-(1000 if j==rd else 0)))
 GUARDED=c.execute('select count(*) from manga where source_id=1003').fetchone()[0] if MODE=='guard' else 0
+if MODE=='keep':
+    # Sorted already, and wrongly: the Storm comics are in two boxes
+    for q,(n,ids) in enumerate((('Storm',(1,2,3,4)),('More Marvel',(5,6,7,8,9,10)))):
+        cat=c.execute('insert into category(name,`order`,flags) values(?,?,0)',(n,q)).lastrowid
+        for m in ids:c.execute('insert into manga_category(manga_id,category_id) values(?,?)',(m,cat))
+    F=lambda lead,family,pub='Marvel':dict(publisher=pub,lead=lead,family=family,year=2020)
+    FACTS={1:F('Storm','Avengers'),2:F('Storm','Avengers'),3:F('Storm','Avengers'),4:F('Storm','Avengers'),5:F('The Storm','Storm'),6:F('Moth','Moth'),7:F('Incredible Storm','Incredible Storm'),8:F('Laundry','Laundry'),9:F('Vane','Space'),10:F('Rain','Rain')}
+    PLACED=[str(m) for m in range(1,11)]
+    # Read but not kept: 11 and 12 lately, 13 and 14 long ago
+    c.execute('update manga set user_favorite_at=null where id>10')
+    for m in(11,12,13,14):
+        ch=c.execute('select id from chapter where manga_id=? limit 1',(m,)).fetchone()[0];c.execute('delete from history where manga_id=?',(m,))
+        c.execute('insert into history values(?,?,?,?,60000)',(ch,m,ch,now-(m-9 if m<13 else m*7)*day))
 LAST=dict(c.execute('select manga_id,max(id) from chapter group by manga_id').fetchall())
 if MODE=='boxes':
     CATS=[('Spider-Man Collection',4),('Horror and the Supernatural',3),('Transformers',2),('Indie and Creator-Owned',2),('Star Wars',1),('X-Men',0)]
@@ -104,7 +117,7 @@ class G(BaseHTTPRequestHandler):
             r=json.dumps({'error':{'code':400,'message':'API key not valid. Please pass a valid API key.','status':'INVALID_ARGUMENT'}}).encode();self.send_response(400)
         else:
             t=q['contents'][0]['parts'][0]['text'];a=json.JSONDecoder().raw_decode(t[t.index('[{"number":1'):])[0]
-            K=[('Storm Courier','Storm','Heroes','Marvel'),('Ninth Bell','Storm','Heroes','Marvel'),('Iron Orchard','Orchard','Heroes','Marvel'),('Noodle','Noodle','Heroes','Marvel'),('Moth|Bone|Salt','Moth','Horror','DC'),('Red Mer|Vesper|Low','Vane','Space','DC')]
+            K=[('Cactus Kid','Storm','Elsewhere','Marvel'),('Storm Courier','Storm','Heroes','Marvel'),('Ninth Bell','Storm','Heroes','Marvel'),('Iron Orchard','Orchard','Heroes','Marvel'),('Noodle','Noodle','Heroes','Marvel'),('Moth|Bone|Salt','Moth','Horror','DC'),('Red Mer|Vesper|Low','Vane','Space','DC')]
             def fact(z):
                 for pat,l,f,pu in K:
                     if re.search(pat,z['title']):return dict(number=z['number'],title=z['title'],publisher=pu,lead=l,family=f,year=2000+z['number'])
@@ -353,6 +366,45 @@ if MODE=='guard':
     # The site says no for good, four at once: how often does it get asked?
     KIND[0]='cf';TOKEN[0]='never';start(6);update();until(lambda:find('Open'),60);time.sleep(6);print('NEVER',hits(),'WAITING',waiting(),flush=True)
     json.dump(HITS,open('out/hits.json','w'))
+if MODE=='keep':
+    class Pics(BaseHTTPRequestHandler):
+        def log_message(self,*a):pass
+        def do_GET(self):
+            b=open('ci/covers/'+sorted(os.listdir('ci/covers'))[len(self.path)%5],'rb').read() if self.path.startswith('/page') else b'<html>The comic</html>'
+            self.send_response(200);self.send_header('content-type','image/jpeg' if self.path.startswith('/page') else 'text/html');self.send_header('content-length',str(len(b)));self.end_headers();self.wfile.write(b)
+    threading.Thread(target=ThreadingHTTPServer(('0.0.0.0',8098),Pics).serve_forever,daemon=True).start()
+    def state():
+        for q in('','-wal','-shm'):
+            if os.path.exists('now.db'+q):os.remove('now.db'+q)
+            S.run(['adb','pull',f'{D}/databases/tachiyomi.db{q}','now.db'+q],capture_output=True)
+        d=sqlite3.connect('now.db');o={}
+        for t,cat in d.execute('select m.remote_title,(select group_concat(k.name) from manga_category x join category k on k._id=x.category_id where x.manga_id=m.id) from manga m where m.user_favorite_at is not null') if 'user_favorite_at' in str(d.execute('pragma table_info(manga)').fetchall()) and '_id' in str(d.execute('pragma table_info(category)').fetchall()) else d.execute('select m.remote_title,(select group_concat(k.name) from manga_category x join category k on k.id=x.category_id where x.manga_id=m.id) from manga m where m.user_favorite_at is not null'):o.setdefault(cat,[]).append(t.split(' (')[0])
+        d.close();return o
+    from xml.sax.saxutils import escape
+    base=key%'test'+'<set name="__APP_STATE_gemini_placed">%s</set><string name="__APP_STATE_gemini_facts">%s</string>'%(''.join(f'<string>{q}</string>' for q in PLACED),escape(json.dumps(FACTS)))
+    prefs(base);size(*COVER);print('BEFORE',state(),flush=True);start(3)
+    for _ in range(25):
+        if 'Vesper &amp; Vane' in str(state()) or 'Vesper' in str(state()):break
+        time.sleep(1)
+    time.sleep(12);print('AFTER START',state(),'ASKED',len(log),flush=True);shot('k-01-boxes');tap('Storm, .*?',wait=3);shot('k-02-storm');back(2)
+    def labels():return [q for q in re.findall(r'(?:text|content-desc)="([^"]+)"',ui())][:40]
+    def read_in_store(k,comic):
+        tap('Stores.*?',wait=3);tap('Ink &amp; Staple, .*?',wait=3)
+        if find('Go in'):tap('Go in',wait=4)
+        tap(comic,wait=3);print(k,'HELD',labels(),flush=True);shot(f'{k}-held')
+        for n in('Open','All issues','See all issues','See issues','Look inside','.*? issues'):
+            if find(n):tap(n,wait=4);break
+        print(k,'SERIES',labels(),flush=True);shot(f'{k}-series')
+        m=find('(?:Read|Start|Resume)[^"]*')
+        if not m:print('NOTHING TO READ',flush=True);return
+        a=list(map(int,m[-1]));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}')
+        for q in range(4):time.sleep(.7);shot(f'{k}-reader-{q}')
+        time.sleep(4);shot(f'{k}-reader-later');print(k,'READING',sh('dumpsys activity activities | grep -m1 topResumedActivity').strip()[-90:],state(),flush=True);back(3);shot(f'{k}-after');back(2);back(2)
+    read_in_store('k-03','Cactus Kid.*?');time.sleep(12);print('AFTER READING',state(),'ASKED',len(log),flush=True)
+    start(8);shot('k-04-library');tap('Storm, .*?',wait=3);shot('k-05-storm')
+    prefs(base+'<boolean name="__APP_STATE_has_added_read_comics" value="true" /><boolean name="__APP_STATE_incognito_mode" value="true" /><boolean name="incognito_mode" value="true" />');size(*OPEN);start(9)
+    n=str(state());read_in_store('k-06','(?!Cactus).*?Foxglove.*?');print('INCOGNITO changed it',n!=str(state()),flush=True)
+    tap('More',wait=2);tap('Settings',wait=2);tap('Library',last=True,wait=2.5);sh('input swipe 1800 1500 1800 300 300');sh('input swipe 1800 1500 1800 300 300');time.sleep(1.5);shot('k-07-setting')
 def boxes_():return re.findall(r'content-desc="([^"]*?, \d+ comics?)"',ui())
 if MODE=='gemini':
     # Busy for the first six questions: the fallbacks and one more round have to get through it
