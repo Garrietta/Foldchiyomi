@@ -32,6 +32,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.library.ReadComics
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -125,6 +126,7 @@ class ReaderViewModel(
     private val coverCache: CoverCache,
     private val chapterCache: ChapterCache,
     private val downloadCache: DownloadCache,
+    private val readComics: ReadComics,
     readingPile: ReadingPile,
 ) : ViewModel() {
 
@@ -290,6 +292,9 @@ class ReaderViewModel(
 
     private var incognitoMode: Boolean = false
 
+    /** Since [manga] was loaded. */
+    private var wasAddedToLibrary: Boolean = false
+
     private val progressSaver = ProgressSaver(viewModelScope) { progress ->
         withIOContext {
             updateChapter.await(
@@ -361,6 +366,8 @@ class ReaderViewModel(
 
                 loadChapter(loader!!, chapterList.first { chapterId == it.chapter.id })
 
+                if (!incognitoMode) addToLibrary(manga)
+
                 // A series opened for the first time: ask how it reads, rather than leave it on
                 // the default until someone digs through the settings.
                 val readingMode = ReadingMode.fromPreference(manga.readingMode.toInt())
@@ -372,6 +379,19 @@ class ReaderViewModel(
                     throw e
                 }
                 mutableState.update { it.copy(initError = e) }
+            }
+        }
+    }
+
+    /** Besides the reading, which goes on whether or not this works out. */
+    private fun addToLibrary(manga: Manga) {
+        viewModelScope.launchNonCancellable {
+            try {
+                if (!readComics.keep(manga)) return@launchNonCancellable
+                wasAddedToLibrary = true
+                eventChannel.send(Event.AddedToLibrary)
+            } catch (e: Exception) {
+                logcat(LogPriority.ERROR, e)
             }
         }
     }
@@ -977,7 +997,7 @@ class ReaderViewModel(
         viewModelScope.launchNonCancellable {
             val result = try {
                 manga.editCover(coverManager, stream(), updateManga, coverCache)
-                if (manga.isLocal() || manga.favorite) {
+                if (manga.isLocal() || manga.favorite || wasAddedToLibrary) {
                     SetAsCoverResult.Success
                 } else {
                     SetAsCoverResult.AddToLibraryFirst
@@ -1077,6 +1097,7 @@ class ReaderViewModel(
     sealed interface Event {
         data object ReloadViewerChapters : Event
         data object PageChanged : Event
+        data object AddedToLibrary : Event
         data class SetOrientation(val orientation: Int) : Event
         data class SetCoverResult(val result: SetAsCoverResult) : Event
 

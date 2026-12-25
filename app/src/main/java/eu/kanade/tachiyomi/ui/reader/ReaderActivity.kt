@@ -239,6 +239,9 @@ class ReaderActivity : BaseActivity() {
                     ReaderViewModel.Event.PageChanged -> {
                         displayRefreshHost.flash()
                     }
+                    ReaderViewModel.Event.AddedToLibrary -> {
+                        toast(MR.strings.added_to_library)
+                    }
                     is ReaderViewModel.Event.SetOrientation -> {
                         setOrientation(event.orientation)
                     }

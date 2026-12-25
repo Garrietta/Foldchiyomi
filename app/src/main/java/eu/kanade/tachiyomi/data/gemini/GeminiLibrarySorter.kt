@@ -111,9 +111,19 @@ class GeminiLibrarySorter(
             ids.size < FEWEST_TO_SORT -> {}
             preferences.isSortPending.get() -> run(Kind.WholeLibrary) { sortWholeLibrary() }
             placed.isEmpty() -> run(Kind.WholeLibrary, isAskedFor = true) { sortWholeLibrary() }
-            ids.any { it.toString() !in placed } -> run(Kind.NewComics) {
-                placeNewComics()
-                null
+            else -> {
+                if (preferences.sortedBy.get() < BoxPlan.VERSION) {
+                    run(Kind.NewComics) {
+                        tidyUp()
+                        null
+                    }
+                }
+                if (ids.any { it.toString() !in placed }) {
+                    run(Kind.NewComics) {
+                        placeNewComics()
+                        null
+                    }
+                }
             }
         }
     }
@@ -196,6 +206,7 @@ class GeminiLibrarySorter(
             apply(boxes, library, isWholeLibrary = true)
             preferences.placed.set(library.mapTo(mutableSetOf()) { it.id.toString() })
             preferences.isSortPending.set(false)
+            preferences.sortedBy.set(BoxPlan.VERSION)
         }
         return News.Sorted(comics = library.size, boxes = boxes.size)
     }
@@ -210,18 +221,40 @@ class GeminiLibrarySorter(
         val ids = library.mapTo(mutableSetOf()) { it.id.toString() }
 
         if (toPlace.isNotEmpty()) {
-            val places = libraryPreferences.arrangedOrder.get().withIndex().associate { (place, id) -> id to place }
-            val settled = library
-                .filter { comic -> comic !in toPlace }
-                .sortedBy { places[it.id] ?: Int.MAX_VALUE }
-            val boxes = categoryRepository.getAll()
-                .filterNot { it.isSystemCategory }
-                .map { category -> Box(category.name, settled.filter { category.id in it.categories }.map { it.id }) }
+            val boxes = currentBoxes(library - toPlace.toSet())
             val facts = lookUp(library)
             val filled = toPlace.fold(boxes) { current, comic -> BoxPlan.add(comic.id, current, facts) }
             withNonCancellableContext { apply(filled, toPlace, isWholeLibrary = false) }
         }
         preferences.placed.set(placed.intersect(ids) + (toPlace + spokenFor).map { it.id.toString() })
+    }
+
+    /**
+     * Has what the last version of the sorter got wrong put right, without starting over: it only takes what's known
+     * already, and comics only move when they were left over before and have a box of their own now.
+     */
+    private suspend fun tidyUp() {
+        val library = getLibraryManga.await()
+        // Being in more than one is somebody's own idea
+        val inOneBox = library.filter { it.categories.size == 1 }.map { it.id }.toSet()
+        val before = currentBoxes(library)
+        val after = BoxPlan.tidy(before, settle(library, knownFacts()).filterKeys(inOneBox::contains))
+        val moved = library.filter { comic ->
+            before.find { comic.id in it.comics }?.name != after.find { comic.id in it.comics }?.name
+        }
+        withNonCancellableContext {
+            if (moved.isNotEmpty()) apply(after, moved, isWholeLibrary = false)
+            preferences.sortedBy.set(BoxPlan.VERSION)
+        }
+    }
+
+    /** The boxes as they are on the shelves. */
+    private suspend fun currentBoxes(library: List<LibraryManga>): List<Box> {
+        val places = libraryPreferences.arrangedOrder.get().withIndex().associate { (place, id) -> id to place }
+        val inOrder = library.sortedBy { places[it.id] ?: Int.MAX_VALUE }
+        return categoryRepository.getAll()
+            .filterNot { it.isSystemCategory }
+            .map { category -> Box(category.name, inOrder.filter { category.id in it.categories }.map { it.id }) }
     }
 
     /** What each of these comics is. Without the few that even Gemini has nothing to say about. */
@@ -233,7 +266,7 @@ class GeminiLibrarySorter(
             library.filter { it.id !in facts }.chunked(MOST_AT_ONCE).forEach { batch ->
                 val answer = api.ask(
                     instructions = ComicFactsQuestion.instructions,
-                    question = ComicFactsQuestion.ask(batch, facts.values),
+                    question = ComicFactsQuestion.ask(batch, settle(library, facts).values),
                     schema = ComicFactsQuestion.schema,
                 )
                 facts = facts + ComicFactsQuestion.read(json, answer, batch)
@@ -243,7 +276,7 @@ class GeminiLibrarySorter(
         }
         // Without this many it would be sorting by not knowing
         if (facts.size < library.size * 3 / 4) throw GeminiException(GeminiException.Reason.Unreadable)
-        return facts
+        return settle(library, facts)
     }
 
     private fun knownFacts(): Map<Long, ComicFacts> {

@@ -37,6 +37,9 @@ class GeminiPreferences(
         false,
     )
 
+    /** The [BoxPlan.VERSION] that the library was sorted by. */
+    val sortedBy: Preference<Int> = preferenceStore.getInt(Preference.appStateKey("gemini_sorted_by"), 0)
+
     /** Ids of the categories that were made for the boxes, as opposed to ones the user made. */
     val madeCategories: Preference<Set<String>> = preferenceStore.getStringSet(
         Preference.appStateKey("gemini_made_categories"),

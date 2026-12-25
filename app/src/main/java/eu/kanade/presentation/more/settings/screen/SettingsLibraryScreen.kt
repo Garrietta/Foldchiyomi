@@ -279,6 +279,11 @@ object SettingsLibraryScreen : SearchableSettings {
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.pref_behavior),
             preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = libraryPreferences.addReadComics,
+                    title = stringResource(MR.strings.pref_add_read_comics),
+                    subtitle = stringResource(MR.strings.pref_add_read_comics_summary),
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = libraryPreferences.swipeToStartAction,
                     entries = mapOf(

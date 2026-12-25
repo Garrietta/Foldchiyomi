@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.gemini.GeminiLibrarySorter
 import eu.kanade.tachiyomi.data.gemini.GeminiPreferences
+import eu.kanade.tachiyomi.data.library.ReadComics
 import eu.kanade.tachiyomi.data.library.SiteCheck
 import eu.kanade.tachiyomi.data.library.SiteChecks
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -100,9 +101,11 @@ class LibraryViewModel(
     private val geminiPreferences: GeminiPreferences,
     private val geminiLibrarySorter: GeminiLibrarySorter,
     private val siteChecks: SiteChecks,
+    private val readComics: ReadComics,
 ) : ViewModel() {
 
     init {
+        viewModelScope.launchIO { readComics.catchUp() }
         geminiLibrarySorter.start()
     }
 

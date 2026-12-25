@@ -74,9 +74,12 @@ internal object ComicFactsQuestion {
         - "lead": the one character or team it is about, by the name everybody knows.
           Others who carried that name, versions from other worlds and close copies count as the same lead: Miles
           Morales, Scarlet Spider and Spider-Gwen are Spider-Man. Old Man Logan, X-23, Daken and Hellverine are
-          Wolverine.
+          Wolverine. She-Hulk, Red Hulk and Maestro are Hulk.
+          The words that go with a name in a title don't make it another one: The Incredible Hulk, Immortal Hulk and
+          Infernal Hulk are all Hulk, Uncanny X-Men is X-Men.
           Names of lines, like Absolute, Ultimate, Essential or 2099, are never the lead: Absolute Batman is Batman.
-          When two meet, it is the one from the publisher's own books: Aliens vs. Avengers is Avengers.
+          When two meet, it is the one named first: Infernal Hulk vs. Wolverine is Hulk. Unless that one is a guest
+          from another publisher: Aliens vs. Avengers is Avengers.
           A series with a world of its own has that world as its lead: Saga, Hellboy, Judge Dredd, Star Wars.
         - "family": the larger group that a comic shop would file that lead with.
           X-Men: Wolverine, Deadpool and all other mutants. Spider-Man: also Venom, Carnage and Black Cat.
@@ -86,7 +89,7 @@ internal object ComicFactsQuestion {
           Cosmic Marvel: Guardians of the Galaxy, Silver Surfer, Nova, Thanos.
           Justice League: also Flash, Wonder Woman, Green Lantern, Aquaman, Martian Manhunter and Kingdom Come.
           Marvel Events and DC Events: stories about the whole universe rather than about anyone in particular.
-          If there is no such group, repeat the lead.
+          If there is no such group, repeat the lead. Series with the same lead always have the same family.
         - "year": the year its first issue came out, or 0 if you don't know.
 
         Go by what the series really is, and not by a word in its title or description. No name is longer than

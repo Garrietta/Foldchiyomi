@@ -139,6 +139,15 @@ class LibraryPreferences(
 
     val defaultCategory: Preference<Int> = preferenceStore.getInt(DEFAULT_CATEGORY_PREF_KEY, -1)
 
+    /** Whether a comic is added to the library when somebody starts reading it. */
+    val addReadComics: Preference<Boolean> = preferenceStore.getBoolean("pref_add_read_comics", true)
+
+    /** Whether that has been done for the ones that were read before there was [addReadComics]. */
+    val hasAddedReadComics: Preference<Boolean> = preferenceStore.getBoolean(
+        Preference.appStateKey("has_added_read_comics"),
+        false,
+    )
+
     val lastUsedCategory: Preference<Int> = preferenceStore.getInt(Preference.appStateKey("last_used_category"), 0)
 
     val categoryTabs: Preference<Boolean> = preferenceStore.getBoolean("display_category_tabs", true)
