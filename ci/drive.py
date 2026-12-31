@@ -312,6 +312,7 @@ if MODE in('guard','moody'):
             if not self.path.startswith('/comic'):self.send_response(404);self.send_header('content-length','0');self.end_headers();return
             cf=KIND[0]!='words';name='cf_clearance' if cf else 'pass';ok=f'{name}={TOKEN[0]}' in (self.headers.get('cookie') or '')
             if KIND[0]=='stale':ok='cf_clearance=' not in (self.headers.get('cookie') or '')
+            if KIND[0]=='split':ok=bool(self.headers.get('upgrade-insecure-requests'))
             if KIND[0]=='first':ok=ok or sum(1 for h in HITS)>=2
             if KIND[0]=='one':ok=ok or 'ninth' not in self.path.lower()
             who='browser' if self.headers.get('upgrade-insecure-requests') else 'app';HITS.append((round(time.time()-T0,1),who,ok,self.path[7:27]))
@@ -349,9 +350,11 @@ if MODE in('guard','moody'):
     print('GUARDED COMICS',GUARDED,flush=True)
     if MODE=='moody':
         cur=COVER;size(*COVER)
-        for kind in('slow','stale','first','one'):
-            KIND[0]=kind;TOKEN[0]=kind;start(9);T=time.time();update()
-            q=until(lambda:hits()['comics']>=GUARDED-(kind=='one'),75);time.sleep(9)
+        for kind in('slow','stale','split'):
+            KIND[0]=kind;TOKEN[0]=kind
+            if kind!='stale':start(9)
+            update()
+            q=until(lambda:hits()['comics']>=GUARDED or kind=='split' and find('Open'),75);time.sleep(9)
             h=[x for x in HITS];print(kind.upper(),'after',q,hits(),'REFUSED',[(x[1],x[3]) for x in h if not x[2]],'WAITING',waiting(),'NOTES',note(),'SAID',bool(find('Open')),flush=True);shot('m-'+kind)
     else:
         for k,sz,kind in (('cover',COVER,'words'),('open',OPEN,'cf')):
