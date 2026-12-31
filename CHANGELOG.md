@@ -35,6 +35,8 @@ All notable changes to Foldchiyomi are documented here. For the changes it inher
 - **Opening another comic while one was open did nothing,** for example from a notification about a new issue.
 - **One character's comics could end up in two boxes,** like The Incredible Hulk under More Marvel next to a box for the Hulk, when Gemini gave him another family from one comic to the next. The answers are now made to agree with each other and with the titles, and libraries that are sorted already are tidied up by themselves.
 - **Sites were asked for the same check many times at once,** once for every picture on a page. Now one check is enough for all of them, and a site that has just said no is left alone for two minutes. A long update also takes a breath between comics from the same shop.
+- **A check that went through could still count as failed,** because the app waited for the site's whole page to load, ads included, before it looked. It now looks four times a second and goes on as soon as the site lets it in.
+- **A comic that a site refused once ended up in the list of errors,** even if the next one went through. It gets a second try at the end of the update now, and waits for you to open its page if that doesn't help either.
 - **Pages were fetched one at a time** when reading online; now two, and the page cache makes room for more than one large issue.
 - **Downloads** no longer retry pages the source says don't exist, and list the folder once instead of once per page.
 - **The cover on the cover screen crashed the reader** when the phone took the outer screen back and offered it again, as around the notification shade or an app switch: the new window sometimes came before its display. It is now tried again a moment later instead.
