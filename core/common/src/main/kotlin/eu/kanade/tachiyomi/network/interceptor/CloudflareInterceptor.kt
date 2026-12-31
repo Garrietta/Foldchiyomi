@@ -13,7 +13,6 @@ import eu.kanade.tachiyomi.network.AndroidCookieJar
 import eu.kanade.tachiyomi.util.system.isOutdated
 import eu.kanade.tachiyomi.util.system.toast
 import okhttp3.Cookie
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
 import okhttp3.Request
 import okhttp3.Response
@@ -22,7 +21,9 @@ import tachiyomi.i18n.MR
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
@@ -59,7 +60,7 @@ class CloudflareInterceptor(
 
             // A page has many pictures, and one check is enough for all of them
             val site = sites.computeIfAbsent(request.url.host) { Site() }
-            synchronized(site) {
+            val wasChecked = synchronized(site) {
                 val current = clearanceFor(request)
                 val isNew = current != null && current.value != sent
                 if (!isNew) {
@@ -73,13 +74,18 @@ class CloudflareInterceptor(
                         resolveWithWebView(request, clearanceFor(request))
                         site.refused = null
                     } catch (e: CloudflareBypassException) {
-                        site.refused = clearanceFor(request)?.value to TimeSource.Monotonic.markNow()
+                        site.refuse(request)
                         throw e
                     }
                 }
+                !isNew
             }
 
-            return chain.proceed(request)
+            val second = chain.proceed(request)
+            if (!shouldIntercept(second)) return second
+            second.close()
+            if (wasChecked) synchronized(site) { site.refuse(request) }
+            throw CloudflareBypassException()
         }
         // Because OkHttp's enqueue only handles IOExceptions, wrap the exception so that
         // we don't crash the entire app
@@ -94,6 +100,11 @@ class CloudflareInterceptor(
         return cookieManager.get(request.url).firstOrNull { it.name == "cf_clearance" }
     }
 
+    private fun Site.refuse(request: Request) {
+        refused = clearanceFor(request)?.value to TimeSource.Monotonic.markNow()
+    }
+
+    /** Returns when it's worth asking again, which is either after a check or when there wasn't one for a browser. */
     @SuppressLint("SetJavaScriptEnabled")
     private fun resolveWithWebView(originalRequest: Request, oldCookie: Cookie?) {
         // We need to lock this thread until the WebView finds the challenge solution url, because
@@ -103,8 +114,10 @@ class CloudflareInterceptor(
         var webview: WebView? = null
 
         var challengeFound = false
-        var cloudflareBypassed = false
+        var isWithoutChallenge = false
         var isWebViewOutdated = false
+
+        fun isCloudFlareBypassed(): Boolean = clearanceFor(originalRequest).let { it != null && it != oldCookie }
 
         val origRequestUrl = originalRequest.url.toString()
         val headers = parseHeaders(originalRequest.headers)
@@ -126,20 +139,14 @@ class CloudflareInterceptor(
 
             webview.webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String) {
-                    fun isCloudFlareBypassed(): Boolean {
-                        return cookieManager.get(origRequestUrl.toHttpUrl())
-                            .firstOrNull { it.name == "cf_clearance" }
-                            .let { it != null && it != oldCookie }
-                    }
-
                     if (isCloudFlareBypassed()) {
-                        cloudflareBypassed = true
                         latch.countDown()
                     }
 
                     if (url == origRequestUrl) {
                         if (!challengeFound) {
-                            // The first request didn't return the challenge, abort.
+                            // A browser isn't asked for anything, so it may have been about that one request.
+                            isWithoutChallenge = true
                             latch.countDown()
                         } else {
                             // Listen for an interactiveBegin event
@@ -168,6 +175,7 @@ class CloudflareInterceptor(
                             challengeFound = true
                         } else {
                             // Unlock thread, the challenge wasn't found.
+                            isWithoutChallenge = true
                             latch.countDown()
                         }
                     }
@@ -177,10 +185,16 @@ class CloudflareInterceptor(
             webview.loadUrl(origRequestUrl, headers)
         }
 
-        latch.awaitFor30Seconds()
+        // The clearance is there as soon as the check is done. The page behind it can take a lot longer than that, so
+        // there's no point in waiting until it has loaded.
+        val start = TimeSource.Monotonic.markNow()
+        while (!latch.await(LOOK_EVERY_MS, TimeUnit.MILLISECONDS)) {
+            if (isCloudFlareBypassed() || start.elapsedNow() > LONGEST_CHECK) break
+        }
+        val isWorthAskingAgain = isCloudFlareBypassed() || isWithoutChallenge
 
         executor.execute {
-            if (!cloudflareBypassed) {
+            if (!isWorthAskingAgain) {
                 isWebViewOutdated = webview?.isOutdated() == true
             }
 
@@ -191,7 +205,7 @@ class CloudflareInterceptor(
         }
 
         // Throw exception if we failed to bypass Cloudflare
-        if (!cloudflareBypassed) {
+        if (!isWorthAskingAgain) {
             // Prompt user to update WebView if it seems too outdated
             if (isWebViewOutdated) {
                 context.toast(MR.strings.information_webview_outdated, Toast.LENGTH_LONG)
@@ -207,6 +221,8 @@ private val COOKIE_NAMES = listOf("cf_clearance")
 
 private val clearance = Regex("cf_clearance=([^;]*)")
 private val REST = 2.minutes
+private val LONGEST_CHECK = 30.seconds
+private const val LOOK_EVERY_MS = 250L
 
 /** The site wants a person to look at its check. */
 class CloudflareBypassException : Exception()

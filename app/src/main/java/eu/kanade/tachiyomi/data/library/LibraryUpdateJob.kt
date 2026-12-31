@@ -78,6 +78,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.decrementAndFetch
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
@@ -285,26 +286,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                             val isLongQueue = source !is UnmeteredSource && mangaInSource.size > SHORT_QUEUE
                             // Comics in a row that the source didn't want to give without a check
                             val refused = mutableListOf<Pair<Manga, String?>>()
+                            // Refused as well, but the ones after them weren't
+                            val secondTry = mutableListOf<Pair<Manga, String?>>()
                             var isLetIn = false
 
-                            mangaInSource.forEachIndexed { index, libraryManga ->
-                                // One after the other without a break is what makes sites suspicious to begin with
-                                if (isLongQueue && index > 0 && refused.size < REFUSALS) delay(PAUSE)
-                                val manga = libraryManga.manga
-                                ensureActive()
-
-                                if (refused.size >= REFUSALS) {
-                                    // It would say the same about the rest of them, and like the app even less
-                                    refused += manga to null
-                                    progressCount.incrementAndFetch()
-                                    return@forEachIndexed
-                                }
-
-                                // Don't continue to update if manga is not in library
-                                if (getManga.await(manga.id)?.favorite != true) {
-                                    return@forEachIndexed
-                                }
-
+                            suspend fun update(manga: Manga) {
                                 withUpdateNotification(
                                     currentlyUpdatingManga,
                                     progressCount,
@@ -316,7 +302,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
                                         // So it wasn't about the source after all
                                         isLetIn = true
-                                        failedUpdates.addAll(refused)
+                                        secondTry += refused
                                         refused.clear()
 
                                         if (newChapters.isNotEmpty()) {
@@ -359,6 +345,40 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                                     }
                                 }
                             }
+
+                            mangaInSource.forEachIndexed { index, libraryManga ->
+                                // One after the other without a break is what makes sites suspicious to begin with
+                                if (isLongQueue && index > 0 && refused.size < REFUSALS) delay(PAUSE)
+                                val manga = libraryManga.manga
+                                ensureActive()
+
+                                if (refused.size >= REFUSALS) {
+                                    // It would say the same about the rest of them, and like the app even less
+                                    refused += manga to null
+                                    progressCount.incrementAndFetch()
+                                    return@forEachIndexed
+                                }
+
+                                // Don't continue to update if manga is not in library
+                                if (getManga.await(manga.id)?.favorite != true) {
+                                    return@forEachIndexed
+                                }
+
+                                update(manga)
+                            }
+
+                            // Often the first one, which ran into the check that all the others were let in by
+                            secondTry.toList().also { secondTry.clear() }.forEach { (manga, errorMessage) ->
+                                if (refused.size >= REFUSALS) {
+                                    refused += manga to errorMessage
+                                } else {
+                                    delay(PAUSE)
+                                    progressCount.decrementAndFetch()
+                                    update(manga)
+                                }
+                            }
+                            // Those that it says no to every other time have to wait for somebody to open its page
+                            refused += secondTry
 
                             val updated = mangaInSource.map { it.id } - refused.map { (manga, _) -> manga.id }.toSet()
                             if (isLetIn && siteChecks.letIn(source.id, updated) && refused.isEmpty()) {
