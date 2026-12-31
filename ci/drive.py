@@ -28,19 +28,19 @@ data=json.load(open('ci/data.json'));B=data['B'];LIB=data['LIB'];M={b['id']:b fo
 title=lambda b:b['t']+(f" ({b['y']}-)" if b['on'] else f" ({b['y']})")
 cov=lambda b:f'{D}/files/covers/{b["id"]}.jpg'
 STORES=[(1001,'Splash Page'),(1002,'Panel House'),(1003,'Ink & Staple'),(1004,'Longbox Local'),(1005,'Midnight Comics'),(1006,'Paper Route')]
-SRC=lambda i:1003 if MODE=='guard' and i%3 else STORES[i%6][0]
-SITE=dict(site='http://10.0.2.2:8098') if MODE in('guard','keep') else {}
+SRC=lambda i:1003 if MODE in('guard','moody') and i%3 else STORES[i%6][0]
+SITE=dict(site='http://10.0.2.2:8098') if MODE in('guard','moody','keep') else {}
 json.dump([dict(id=i,name=n,**(SITE if i==1003 else {}),comics=[dict(t=title(b),by=b['w'],blurb=b['blurb'],tags=b['tags'],status=1 if b['on'] else 2,cover=cov(b),n=b['n']) for b in (B[k*4:]+B[:k*4])]) for k,(i,n) in enumerate(STORES)],open('stores.json','w'))
 for s in('','-wal','-shm'):S.run(['adb','pull',f'{D}/databases/tachiyomi.db{s}','.'],capture_output=True)
 c=sqlite3.connect('tachiyomi.db');now=int(time.time()*1000);day=86400000;cid=0
 for i,k in enumerate(LIB,1):
-    b=M[k];src=SRC(i);t=title(b);n=b['n']-(MODE=='guard');rd=min(b['done'],n)
+    b=M[k];src=SRC(i);t=title(b);n=b['n']-(MODE in('guard','moody'));rd=min(b['done'],n)
     c.execute('insert into manga values(?,?,?,?,?,?,?,?,?,?,0,?,?,?,0,0,?,?,28,0,1)',(i,src,'/'+t,t,b['w'],b['a'],b['blurb'],b['tags'],1 if b['on'] else 2,cov(b),b'{}',now-(40+i)*day,'',now-i*3600000,now+i*day))
     for j in range(1,n+1):
         cid+=1;read=j<=rd;pg=b['page'] if j==rd+1 else 0
         c.execute('insert into chapter values(?,?,?,?,null,?,?,?,?,?,0,?,?)',(cid,i,f'/{t}/{j}',f'#{j}',j,now-(n-j)*30*day-5*day,n-j,b'{}',int(read),pg,now-(i%5)*day-(0 if i%4==0 and n-j<3 else (n-j)*30*day)-i*60000))
         if (j==rd and rd) or pg:c.execute('insert or replace into history values(?,?,?,?,60000)',(cid,i,cid,now-i*3600000-(1000 if j==rd else 0)))
-GUARDED=c.execute('select count(*) from manga where source_id=1003').fetchone()[0] if MODE=='guard' else 0
+GUARDED=c.execute('select count(*) from manga where source_id=1003').fetchone()[0] if MODE in('guard','moody') else 0
 if MODE=='keep':
     # Sorted already, and wrongly: the Storm comics are in two boxes
     for q,(n,ids) in enumerate((('Storm',(1,2,3,4)),('More Marvel',(5,6,7,8,9,10)))):
@@ -300,7 +300,7 @@ if MODE=='dock':
         p=spots();me('DOWN',*p[1],.5);shot(f'{k}-d5-held');me('UP',*p[1],1.5);print('HELD',at(),'want Stores',flush=True)
         p=spots();sh(f'input tap {p[3][0]} {p[3][1]}');time.sleep(2);print('TAP',at(),'want More',flush=True);shot(f'{k}-d6-more')
         p=spots();drag(p[3],(p[0][0]-150,p[0][1]));print('PAST the end',at(),'want Library',flush=True)
-if MODE=='guard':
+if MODE in('guard','moody'):
     # My own pretend site: its page has a button, and only a browser that pressed it gets to see the comics
     KIND=['words'];TOKEN=['a'];HITS=[];T0=time.time()
     PAGE='''<html><head><title>%s</title><meta name=viewport content="width=device-width"></head><body style="font-family:sans-serif;padding:24px;background:#fff">%s</body></html>'''
@@ -308,13 +308,17 @@ if MODE=='guard':
         protocol_version='HTTP/1.1'
         def log_message(self,*a):pass
         def do_GET(self):
+            if self.path.startswith('/hang'):time.sleep(50);return
             if not self.path.startswith('/comic'):self.send_response(404);self.send_header('content-length','0');self.end_headers();return
             cf=KIND[0]!='words';name='cf_clearance' if cf else 'pass';ok=f'{name}={TOKEN[0]}' in (self.headers.get('cookie') or '')
+            if KIND[0]=='stale':ok='cf_clearance=' not in (self.headers.get('cookie') or '')
+            if KIND[0]=='first':ok=ok or sum(1 for h in HITS)>=2
+            if KIND[0]=='one':ok=ok or 'ninth' not in self.path.lower()
             who='browser' if self.headers.get('upgrade-insecure-requests') else 'app';HITS.append((round(time.time()-T0,1),who,ok,self.path[7:27]))
-            if ok:b=PAGE%('Ink and Staple','<h1>The comic</h1><p>%s</p>'%self.path)
+            if ok:b=PAGE%('Ink and Staple','<h1>The comic</h1><p>%s</p>%s'%(self.path,'<img src=/hang.png>' if KIND[0]=='slow' else ''))
             else:
                 go="document.cookie='%s=%s;path=/;max-age=9999';location.reload()"%(name,TOKEN[0])
-                b=PAGE%('One moment','<h1>Are you a person?</h1><button style="width:100%%;height:46vh;font-size:28px" onclick="%s">I am a person</button>'%go+('<script>window._cf_chl_opt=1;%s</script>'%('setTimeout(()=>{%s},2500)'%go if KIND[0]=='auto' else "setTimeout(()=>postMessage({source:'cloudflare-challenge',event:'interactiveBegin'},'*'),1200)") if cf else ''))
+                b=PAGE%('One moment','<h1>Are you a person?</h1><button style="width:100%%;height:46vh;font-size:28px" onclick="%s">I am a person</button>'%go+('<script>window._cf_chl_opt=1;%s</script>'%('setTimeout(()=>{%s},2500)'%go if KIND[0] in('auto','slow') else "setTimeout(()=>postMessage({source:'cloudflare-challenge',event:'interactiveBegin'},'*'),1200)") if cf else ''))
             b=b.encode();self.send_response(200 if ok or not cf else 403)
             if cf and not ok:self.send_header('cf-mitigated','challenge')
             self.send_header('content-type','text/html');self.send_header('content-length',str(len(b)));self.end_headers();self.wfile.write(b)
@@ -343,69 +347,76 @@ if MODE=='guard':
         if not tap('I am a person',wait=1):sh('input tap %d %d'%(cur[0]//2,cur[1]//2))
     prefs('<set name="library_update_manga_restriction"></set><set name="library_update_restriction"></set>')
     print('GUARDED COMICS',GUARDED,flush=True)
-    for k,sz,kind in (('cover',COVER,'words'),('open',OPEN,'cf')):
-        cur=sz;size(*sz);KIND[0]=kind;TOKEN[0]=k;start(9);update()
-        print(k,'SAID after',until(lambda:find('Open')),'s',flush=True);shot(f'{k}-c1-said');print(k,'HITS',hits(),'WAITING',waiting(),flush=True)
-        time.sleep(8);print(k,'LATER',hits(),'NOTES',note(),'WAITING',waiting(),flush=True)
-        sh('cmd statusbar expand-notifications');time.sleep(2);shot(f'{k}-c2-notification')
-        if k=='cover':
-            sh('cmd statusbar collapse');time.sleep(1.5);start(3);print(k,'AFTER RESTART says',until(lambda:find('Open'),15),flush=True);shot(f'{k}-c3-restarted');tap('Open',wait=5)
-        else:
-            m=find('.*wants to check your browser first');tap('.*wants to check your browser first',True,wait=6)
-        HITS.clear();print(k,'PAGE',top(),flush=True);shot(f'{k}-c4-page')
-        tap('Go on updating',wait=.3);shot(f'{k}-c5-trying');until(lambda:find('It doesn.*'),20);shot(f'{k}-c6-not-yet');print(k,'NOT YET',bool(find('It doesn.*')),hits(),flush=True)
-        HITS.clear();press();q=until(lambda:'WebView' not in top(),45);print(k,'CLOSED after',q,top(),flush=True);shot(f'{k}-c7-closed')
-        q=until(lambda:hits()['comics']>=GUARDED,60);time.sleep(4);print(k,'ALL UPDATED after',q,hits(),'WAITING',waiting(),'NOTES',note(),flush=True);shot(f'{k}-c8-updated')
-        # a single comic, with the site having changed its mind
-        TOKEN[0]=k+'2';start(8);tap('Ninth Bell',wait=2);tap('All issues',wait=3);HITS.clear();w,h=sz[:2];x=w*3//4 if k=='open' else w//2
-        sh(f'input swipe {x} {h//3} {x} {h*5//6} 500');print(k,'COMIC SAID after',until(lambda:find('Open'),25),hits(),flush=True);shot(f'{k}-c9-comic')
-        tap('Open',wait=5);press();print(k,'COMIC CLOSED after',until(lambda:'WebView' not in top(),45),top(),flush=True);time.sleep(6);shot(f'{k}-c10-comic-after');print(k,'COMIC',hits(),'WAITING',waiting(),flush=True)
-    # A check that goes through by itself, asked for four times at once: one look has to do for all
-    cur=COVER;size(*COVER);sh(f'am force-stop {P}');stores(4);KIND[0]='auto';TOKEN[0]='auto';start(9);update()
-    q=until(lambda:hits()['comics']>=GUARDED,90);time.sleep(3);print('AUTO after',q,hits(),'WAITING',waiting(),'SAID',bool(find('Open')),flush=True);shot('auto-c1')
-    # The site says no for good, four at once: how often does it get asked?
-    KIND[0]='cf';TOKEN[0]='never';start(6);update();until(lambda:find('Open'),60);time.sleep(6);print('NEVER',hits(),'WAITING',waiting(),flush=True)
-    json.dump(HITS,open('out/hits.json','w'))
-if MODE=='keep':
-    class Pics(BaseHTTPRequestHandler):
-        def log_message(self,*a):pass
-        def do_GET(self):
-            b=open('ci/covers/'+sorted(os.listdir('ci/covers'))[len(self.path)%5],'rb').read() if self.path.startswith('/page') else b'<html>The comic</html>'
-            self.send_response(200);self.send_header('content-type','image/jpeg' if self.path.startswith('/page') else 'text/html');self.send_header('content-length',str(len(b)));self.end_headers();self.wfile.write(b)
-    threading.Thread(target=ThreadingHTTPServer(('0.0.0.0',8098),Pics).serve_forever,daemon=True).start()
-    def state():
-        for q in('','-wal','-shm'):
-            if os.path.exists('now.db'+q):os.remove('now.db'+q)
-            S.run(['adb','pull',f'{D}/databases/tachiyomi.db{q}','now.db'+q],capture_output=True)
-        d=sqlite3.connect('now.db');o={}
-        for t,cat in d.execute('select m.remote_title,(select group_concat(k.name) from manga_category x join category k on k._id=x.category_id where x.manga_id=m.id) from manga m where m.user_favorite_at is not null') if 'user_favorite_at' in str(d.execute('pragma table_info(manga)').fetchall()) and '_id' in str(d.execute('pragma table_info(category)').fetchall()) else d.execute('select m.remote_title,(select group_concat(k.name) from manga_category x join category k on k.id=x.category_id where x.manga_id=m.id) from manga m where m.user_favorite_at is not null'):o.setdefault(cat,[]).append(t.split(' (')[0])
-        d.close();return o
-    from xml.sax.saxutils import escape
-    base=key%'test'+'<set name="__APP_STATE_gemini_placed">%s</set><string name="__APP_STATE_gemini_facts">%s</string>'%(''.join(f'<string>{q}</string>' for q in PLACED),escape(json.dumps(FACTS)))
-    prefs(base);size(*COVER);print('BEFORE',state(),flush=True);start(3)
-    for _ in range(25):
-        if 'Vesper &amp; Vane' in str(state()) or 'Vesper' in str(state()):break
-        time.sleep(1)
-    time.sleep(12);print('AFTER START',state(),'ASKED',len(log),flush=True);shot('k-01-boxes');tap('Storm, .*?',wait=3);shot('k-02-storm');back(2)
-    def labels():return [q for q in re.findall(r'(?:text|content-desc)="([^"]+)"',ui())][:40]
-    def read_in_store(k,comic):
-        tap('Stores.*?',wait=3);tap('Ink &amp; Staple, .*?',wait=3)
-        if find('Go in'):tap('Go in',wait=4)
-        tap(comic,wait=3);print(k,'HELD',labels(),flush=True);shot(f'{k}-held')
-        for n in('Open','All issues','See all issues','See issues','Look inside','.*? issues'):
-            if find(n):tap(n,wait=4);break
-        print(k,'SERIES',labels(),flush=True);shot(f'{k}-series')
-        m=find('(?:Read|Start|Resume)[^"]*')
-        if not m:print('NOTHING TO READ',flush=True);return
-        a=list(map(int,m[-1]));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}')
-        for q in range(4):time.sleep(.7);shot(f'{k}-reader-{q}')
-        time.sleep(4);shot(f'{k}-reader-later');print(k,'READING',sh('dumpsys activity activities | grep -m1 topResumedActivity').strip()[-90:],state(),flush=True);back(3);shot(f'{k}-after');back(2);back(2)
-    read_in_store('k-03','Cactus Kid.*?');time.sleep(12);print('AFTER READING',state(),'ASKED',len(log),flush=True)
-    start(8);shot('k-04-library');tap('Storm, .*?',wait=3);shot('k-05-storm')
-    prefs(base+'<boolean name="__APP_STATE_has_added_read_comics" value="true" />');size(*OPEN);start(9)
-    time.sleep(12);tap('More',wait=2);tap('Incognito mode',wait=2);shot('k-06-private');tap('Library.*?',last=True,wait=2)
-    n=str(state());print('PRIVATE',n,flush=True);read_in_store('k-06','(?!Cactus).*?Foxglove.*?');print('INCOGNITO changed it',n!=str(state()),flush=True)
-    tap('More',wait=2);tap('Settings',wait=2);tap('Library',last=True,wait=2.5);sh('input swipe 1800 1500 1800 300 300');sh('input swipe 1800 1500 1800 300 300');time.sleep(1.5);shot('k-07-setting')
+    if MODE=='moody':
+        cur=COVER;size(*COVER)
+        for kind in('slow','stale','first','one'):
+            KIND[0]=kind;TOKEN[0]=kind;start(9);T=time.time();update()
+            q=until(lambda:hits()['comics']>=GUARDED-(kind=='one'),75);time.sleep(9)
+            h=[x for x in HITS];print(kind.upper(),'after',q,hits(),'REFUSED',[(x[1],x[3]) for x in h if not x[2]],'WAITING',waiting(),'NOTES',note(),'SAID',bool(find('Open')),flush=True);shot('m-'+kind)
+    else:
+        for k,sz,kind in (('cover',COVER,'words'),('open',OPEN,'cf')):
+            cur=sz;size(*sz);KIND[0]=kind;TOKEN[0]=k;start(9);update()
+            print(k,'SAID after',until(lambda:find('Open')),'s',flush=True);shot(f'{k}-c1-said');print(k,'HITS',hits(),'WAITING',waiting(),flush=True)
+            time.sleep(8);print(k,'LATER',hits(),'NOTES',note(),'WAITING',waiting(),flush=True)
+            sh('cmd statusbar expand-notifications');time.sleep(2);shot(f'{k}-c2-notification')
+            if k=='cover':
+                sh('cmd statusbar collapse');time.sleep(1.5);start(3);print(k,'AFTER RESTART says',until(lambda:find('Open'),15),flush=True);shot(f'{k}-c3-restarted');tap('Open',wait=5)
+            else:
+                m=find('.*wants to check your browser first');tap('.*wants to check your browser first',True,wait=6)
+            HITS.clear();print(k,'PAGE',top(),flush=True);shot(f'{k}-c4-page')
+            tap('Go on updating',wait=.3);shot(f'{k}-c5-trying');until(lambda:find('It doesn.*'),20);shot(f'{k}-c6-not-yet');print(k,'NOT YET',bool(find('It doesn.*')),hits(),flush=True)
+            HITS.clear();press();q=until(lambda:'WebView' not in top(),45);print(k,'CLOSED after',q,top(),flush=True);shot(f'{k}-c7-closed')
+            q=until(lambda:hits()['comics']>=GUARDED,60);time.sleep(4);print(k,'ALL UPDATED after',q,hits(),'WAITING',waiting(),'NOTES',note(),flush=True);shot(f'{k}-c8-updated')
+            # a single comic, with the site having changed its mind
+            TOKEN[0]=k+'2';start(8);tap('Ninth Bell',wait=2);tap('All issues',wait=3);HITS.clear();w,h=sz[:2];x=w*3//4 if k=='open' else w//2
+            sh(f'input swipe {x} {h//3} {x} {h*5//6} 500');print(k,'COMIC SAID after',until(lambda:find('Open'),25),hits(),flush=True);shot(f'{k}-c9-comic')
+            tap('Open',wait=5);press();print(k,'COMIC CLOSED after',until(lambda:'WebView' not in top(),45),top(),flush=True);time.sleep(6);shot(f'{k}-c10-comic-after');print(k,'COMIC',hits(),'WAITING',waiting(),flush=True)
+        # A check that goes through by itself, asked for four times at once: one look has to do for all
+        cur=COVER;size(*COVER);sh(f'am force-stop {P}');stores(4);KIND[0]='auto';TOKEN[0]='auto';start(9);update()
+        q=until(lambda:hits()['comics']>=GUARDED,90);time.sleep(3);print('AUTO after',q,hits(),'WAITING',waiting(),'SAID',bool(find('Open')),flush=True);shot('auto-c1')
+        # The site says no for good, four at once: how often does it get asked?
+        KIND[0]='cf';TOKEN[0]='never';start(6);update();until(lambda:find('Open'),60);time.sleep(6);print('NEVER',hits(),'WAITING',waiting(),flush=True)
+        json.dump(HITS,open('out/hits.json','w'))
+    if MODE=='keep':
+        class Pics(BaseHTTPRequestHandler):
+            def log_message(self,*a):pass
+            def do_GET(self):
+                b=open('ci/covers/'+sorted(os.listdir('ci/covers'))[len(self.path)%5],'rb').read() if self.path.startswith('/page') else b'<html>The comic</html>'
+                self.send_response(200);self.send_header('content-type','image/jpeg' if self.path.startswith('/page') else 'text/html');self.send_header('content-length',str(len(b)));self.end_headers();self.wfile.write(b)
+        threading.Thread(target=ThreadingHTTPServer(('0.0.0.0',8098),Pics).serve_forever,daemon=True).start()
+        def state():
+            for q in('','-wal','-shm'):
+                if os.path.exists('now.db'+q):os.remove('now.db'+q)
+                S.run(['adb','pull',f'{D}/databases/tachiyomi.db{q}','now.db'+q],capture_output=True)
+            d=sqlite3.connect('now.db');o={}
+            for t,cat in d.execute('select m.remote_title,(select group_concat(k.name) from manga_category x join category k on k._id=x.category_id where x.manga_id=m.id) from manga m where m.user_favorite_at is not null') if 'user_favorite_at' in str(d.execute('pragma table_info(manga)').fetchall()) and '_id' in str(d.execute('pragma table_info(category)').fetchall()) else d.execute('select m.remote_title,(select group_concat(k.name) from manga_category x join category k on k.id=x.category_id where x.manga_id=m.id) from manga m where m.user_favorite_at is not null'):o.setdefault(cat,[]).append(t.split(' (')[0])
+            d.close();return o
+        from xml.sax.saxutils import escape
+        base=key%'test'+'<set name="__APP_STATE_gemini_placed">%s</set><string name="__APP_STATE_gemini_facts">%s</string>'%(''.join(f'<string>{q}</string>' for q in PLACED),escape(json.dumps(FACTS)))
+        prefs(base);size(*COVER);print('BEFORE',state(),flush=True);start(3)
+        for _ in range(25):
+            if 'Vesper &amp; Vane' in str(state()) or 'Vesper' in str(state()):break
+            time.sleep(1)
+        time.sleep(12);print('AFTER START',state(),'ASKED',len(log),flush=True);shot('k-01-boxes');tap('Storm, .*?',wait=3);shot('k-02-storm');back(2)
+        def labels():return [q for q in re.findall(r'(?:text|content-desc)="([^"]+)"',ui())][:40]
+        def read_in_store(k,comic):
+            tap('Stores.*?',wait=3);tap('Ink &amp; Staple, .*?',wait=3)
+            if find('Go in'):tap('Go in',wait=4)
+            tap(comic,wait=3);print(k,'HELD',labels(),flush=True);shot(f'{k}-held')
+            for n in('Open','All issues','See all issues','See issues','Look inside','.*? issues'):
+                if find(n):tap(n,wait=4);break
+            print(k,'SERIES',labels(),flush=True);shot(f'{k}-series')
+            m=find('(?:Read|Start|Resume)[^"]*')
+            if not m:print('NOTHING TO READ',flush=True);return
+            a=list(map(int,m[-1]));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}')
+            for q in range(4):time.sleep(.7);shot(f'{k}-reader-{q}')
+            time.sleep(4);shot(f'{k}-reader-later');print(k,'READING',sh('dumpsys activity activities | grep -m1 topResumedActivity').strip()[-90:],state(),flush=True);back(3);shot(f'{k}-after');back(2);back(2)
+        read_in_store('k-03','Cactus Kid.*?');time.sleep(12);print('AFTER READING',state(),'ASKED',len(log),flush=True)
+        start(8);shot('k-04-library');tap('Storm, .*?',wait=3);shot('k-05-storm')
+        prefs(base+'<boolean name="__APP_STATE_has_added_read_comics" value="true" />');size(*OPEN);start(9)
+        time.sleep(12);tap('More',wait=2);tap('Incognito mode',wait=2);shot('k-06-private');tap('Library.*?',last=True,wait=2)
+        n=str(state());print('PRIVATE',n,flush=True);read_in_store('k-06','(?!Cactus).*?Foxglove.*?');print('INCOGNITO changed it',n!=str(state()),flush=True)
+        tap('More',wait=2);tap('Settings',wait=2);tap('Library',last=True,wait=2.5);sh('input swipe 1800 1500 1800 300 300');sh('input swipe 1800 1500 1800 300 300');time.sleep(1.5);shot('k-07-setting')
 def boxes_():return re.findall(r'content-desc="([^"]*?, \d+ comics?)"',ui())
 if MODE=='gemini':
     # Busy for the first six questions: the fallbacks and one more round have to get through it
